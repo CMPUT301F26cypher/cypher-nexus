@@ -215,13 +215,6 @@ fun OwnerAddLotteryScreen(
     }
     */
 
-
-    //***********NEED TO CHANGE THIS, this is the main thing to change I believe
-    // as this is where saving happens so as long as I can add in the two new fields
-    // and make sure its saving to Lottery not lotteryDetails, should be good
-
-    //user LotteryPeriods, .toDateTime to turn the Lottery periods into timestamps
-
     // Checking the form, then saving it.
     fun saveLottery() {
 
@@ -247,17 +240,22 @@ fun OwnerAddLotteryScreen(
             winners = mutableStateListOf<User>()
         )
 
-        //is this line needed? Should just be here for testing.
-        newLottery.status = "OPEN"
 
-        //this line is to avoid issues with possible null values while doing LotteryWorker
+        val registrationStart = newLottery.registrationStartTimestamp
         val registrationEnd = newLottery.registrationEndTimestamp
 
-        if (registrationEnd != null) {
+        if (registrationStart != null && registrationEnd != null) {
 
             lotteryRepository.addLottery(newLottery) {
 
-                // Schedule automatic lottery draw
+                // Schedule worker to OPEN the lottery
+                lotteryRepository.scheduleLotteryStartWorker(
+                    context = context,
+                    campsiteID = newLottery.campsiteID,
+                    startTime = registrationStart.toDate().time
+                )
+
+                // Schedule worker to draw the lottery
                 lotteryRepository.scheduleLotteryWorker(
                     context = context,
                     campsiteID = newLottery.campsiteID,
@@ -265,19 +263,6 @@ fun OwnerAddLotteryScreen(
                 )
             }
         }
-
-        /*
-        //this is just here to test if the lotteries will be automatically
-        //drawn after a certain amount of time has passed
-        //it adds the testUserList to the lotteries waiting list
-        coroutineScope.launch {
-            lotteryRepository.updateList(
-                newLottery,
-                testUserList,
-                "waitingList"
-            )
-        }
-         */
         onSaved()
     }
 

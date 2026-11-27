@@ -24,6 +24,7 @@ import androidx.work.Data
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import java.util.concurrent.TimeUnit
+import androidx.work.*
 
 /**
  * This class manages the lotteries, waiting lists and winners in Firebase.
@@ -271,6 +272,30 @@ class LotteryRepository {
                 androidx.work.ExistingWorkPolicy.REPLACE,
                 lotteryWorkRequest
             )
+    }
+
+    fun scheduleLotteryStartWorker(
+        context: Context,
+        campsiteID: String,
+        startTime: Long
+    ) {
+
+        val delay = (startTime - System.currentTimeMillis())
+            .coerceAtLeast(0L)
+
+        val workRequest =
+            OneTimeWorkRequestBuilder<LotteryStartWorker>()
+                .setInitialDelay(delay, TimeUnit.MILLISECONDS)
+                .setInputData(
+                    workDataOf("campsiteID" to campsiteID)
+                )
+                .build()
+
+        WorkManager.getInstance(context).enqueueUniqueWork(
+            "lottery_start_$campsiteID",
+            ExistingWorkPolicy.REPLACE,
+            workRequest
+        )
     }
 
     // WOW Factor
