@@ -20,18 +20,15 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.example.campsitereservationsystem.AdminPages.AdminHomeScreen
-import com.example.campsitereservationsystem.OwnerCampsitesPath.CampsiteRepository
-import com.example.campsitereservationsystem.OwnerCampsitesPath.Campsite
-import com.example.campsitereservationsystem.OwnerCampsitesPath.CampsiteController
-import kotlin.collections.emptyList
-import com.example.campsitereservationsystem.OwnerCampsitesPath.Campsite as OwnerCampsite
-import com.example.campsitereservationsystem.review.ReviewRepository
-
 import com.example.campsitereservationsystem.AdminPages.AdminImageGallery
 import com.example.campsitereservationsystem.AdminPages.AdminNotificationReview
 import com.example.campsitereservationsystem.AdminPages.AdminProfileReview
-
 import com.example.campsitereservationsystem.EntrantPath.CampsiteListScreen
+import com.example.campsitereservationsystem.OwnerCampsitesPath.Campsite
+import com.example.campsitereservationsystem.OwnerCampsitesPath.CampsiteController
+import com.example.campsitereservationsystem.OwnerCampsitesPath.CampsiteRepository
+import com.example.campsitereservationsystem.review.ReviewRepository
+import com.example.campsitereservationsystem.OwnerCampsitesPath.Campsite as OwnerCampsite
 
 private const val WELCOME = "welcome"
 private const val POLICY = "policy"
@@ -488,9 +485,8 @@ fun CampsiteApp() {
                 onImages = {navController.openPage(page, ADMIN_IMAGES)},
                 onNotifications = {navController.openPage(page, ADMIN_NOTIFICATIONS)},
                 onProfiles = {navController.openPage(page, ADMIN_PROFILES)},
-                onCampsites = {},
-                onMessages = {},
-                onInbox = {navController.openPage(page, INBOX)}
+                onCampsites = {navController.openPage(page, ADMIN_CAMPSITES)},
+                onMessages = {}
             )
         }
 
@@ -513,46 +509,22 @@ fun CampsiteApp() {
 
         composable(ADMIN_PROFILES){ page ->
             AdminProfileReview(
-                onViewProfile = { user ->
-                    selectedUser = user
-                    navController.openPage(page, ADMIN_PROFILE_DETAILS)
-                },
+                currentUserId = currentUser.id,
                 onBack = {
                     navController.closePage(page)
                 }
             )
         }
 
-        composable(ADMIN_PROFILE_DETAILS){ page ->
-            val user = selectedUser
-
-            if (user != null){
-                val adminUserRepo = remember{ UserRepository() }
-
-                ProfileScreen(
-                    user = user,
-                    imageRepo = imageRepository,
-                    onSave = {},
-                    onDelete = {
-                        adminUserRepo.delete(user){
-                            selectedUser = null
-                            navController.closePage(page)
-                        }
-                    },
-                    onBack = {navController.closePage(page)},
-                    adminView = true
-
-                )
-            } else{
-                LaunchedEffect(Unit){navController.closePage(page)}
-            }
-        }
-
-        // OPEN INBOX SCREEN
-        composable(INBOX) { page ->
-            InboxScreen(
-                userID = currentUser.id,
-                onBack = {navController.closePage(page)}
+        composable(ADMIN_CAMPSITES) { page ->
+            AdminCampsiteBrowseScreen(
+                load = { campsiteRepository.getAll() },
+                onRemoveCampsite = { c -> campsiteRepository.delete(c.id) },
+                onRemoveOwner = { ownerId -> userRepository.deleteByOwnerId(ownerId) },
+                loadReviews = { id -> reviewRepository.getReviewsByCampsite(id) },
+                onRemoveReview = { r -> reviewRepository.deleteReview(r.id) },
+                onRemoveRating = { r -> reviewRepository.removeRating(r.id) },
+                onBack = { navController.closePage(page) }
             )
         }
 
