@@ -524,10 +524,39 @@ fun CampsiteApp() {
         composable(ADMIN_PROFILES){ page ->
             AdminProfileReview(
                 currentUserId = currentUser.id,
+                onViewProfile = { user ->
+                    selectedUser = user
+                    navController.openPage(page, ADMIN_PROFILE_DETAILS)
+                },
                 onBack = {
                     navController.closePage(page)
                 }
             )
+        }
+
+        composable(ADMIN_PROFILE_DETAILS){ page ->
+            val user = selectedUser
+
+            if (user != null){
+                val adminUserRepo = remember{ UserRepository() }
+
+                ProfileScreen(
+                    user = user,
+                    imageRepo = imageRepository,
+                    onSave = {},
+                    onDelete = {
+                        adminUserRepo.banAndDelete(user) {
+                            selectedUser = null
+                            navController.closePage(page)
+                        }
+                    },
+                    onBack = {navController.closePage(page)},
+                    adminView = true
+
+                )
+            } else{
+                LaunchedEffect(Unit){navController.closePage(page)}
+            }
         }
 
         composable(ADMIN_CAMPSITES) { page ->
