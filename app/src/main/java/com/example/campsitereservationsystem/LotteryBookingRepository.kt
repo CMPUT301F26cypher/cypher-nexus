@@ -64,8 +64,8 @@ internal class LotteryBookingRepository(
         lottery: WonLotteryOpportunity,
         user: User,
         campsite: Campsite,
-        checkIn: Int,
-        checkOut: Int,
+        checkIn: String,
+        checkOut: String,
         acceptedRules: Boolean
     ): Reservation {
         if (user.id.isBlank() || !Permissions().isAllowed(user.roles, Action.RESERVE_CAMPSITE)) {
@@ -104,20 +104,22 @@ internal class LotteryBookingRepository(
             val problem = lotteryDateProblem(availability, checkIn, checkOut)
             if (problem.isNotEmpty()) throw LotteryBookingProblem(problem)
 
-            val nights = (checkIn until checkOut).toSet()
+            // Real dates: the nights of the stay, for example ["2027-01-09", "2027-01-10"].
+            val nights = CalendarDates.nightsBetween(checkIn, checkOut).toSet()
             val reservation = Reservation(
                 reservationID = reservationRef.id,
                 campsiteID = campsite.id,
                 entrantID = user.id,
-                startDate = "2027-05-${checkIn.toString().padStart(2, '0')}",
-                endDate = "2027-05-${checkOut.toString().padStart(2, '0')}",
+                startDate = checkIn,
+                endDate = checkOut,
                 status = ReserveStatus.CONFIRMED,
                 rulesAcknowledged = true
             )
 
+            // Moving the nights from "available" to "booked".
             transaction.update(scheduleRef, mapOf(
-                "availableDays" to (availability.availableDays - nights).sorted(),
-                "bookedDays" to (availability.bookedDays + nights).sorted()
+                "availableDates" to (availability.availableDates - nights).sorted(),
+                "bookedDates" to (availability.bookedDates + nights).sorted()
             ))
             transaction.set(reservationRef, reservation)
             reservation
@@ -142,25 +144,8 @@ private fun reservationID(lotteryID: String, userID: String): String {
 
 private fun readSchedule(document: DocumentSnapshot): AvailabilitySchedule {
     if (!document.exists()) throw LotteryBookingProblem("The owner has not published availability for this campsite.")
-    fun days(field: String): Set<Int> {
-        val values = document.get(field) as? List<*>
-            ?: throw LotteryBookingProblem("This campsite's availability could not be read.")
-        return values.map {
-            val number = it as? Number
-                ?: throw LotteryBookingProblem("This campsite's availability could not be read.")
-            val day = number.toInt()
-            if (day !in 1..31 || number.toDouble() != day.toDouble()) {
-                throw LotteryBookingProblem("This campsite's availability is outside the supported May 2027 calendar.")
-            }
-            day
-        }.toSet()
-    }
-    val available = days("availableDays")
-    val booked = days("bookedDays")
-    if (available.any { it in booked }) {
-        throw LotteryBookingProblem("The owner needs to correct this campsite's availability.")
-    }
-    return AvailabilitySchedule(availableDays = available, bookedDays = booked)
+    // Real dates, read the same way as everywhere else (see AvailabilityRepository.kt).
+    return readAvailabilitySchedule(document)
 }
 
 private fun bookingPeriodProblem(document: DocumentSnapshot, now: Timestamp): String? {
@@ -180,11 +165,19 @@ private fun checkBookingPeriod(document: DocumentSnapshot) {
     bookingPeriodProblem(document, Timestamp.now())?.let { throw LotteryBookingProblem(it) }
 }
 
-internal fun lotteryDateProblem(schedule: AvailabilitySchedule, checkIn: Int, checkOut: Int): String {
-    if (checkIn !in 1..31 || checkOut !in 1..31 || checkOut <= checkIn) {
-        return "Choose a check-in and a later check-out within May 2027."
+/**
+ * Checks a stay before it is booked.
+ * @return An empty string if the stay is fine, or a message to show the entrant.
+ */
+internal fun lotteryDateProblem(schedule: AvailabilitySchedule, checkIn: String, checkOut: String): String {
+    if (CalendarDates.nightsBetween(checkIn, checkOut).isEmpty()) {
+        return "Choose a check-in and a later check-out."
     }
-    return if ((checkIn until checkOut).all { night ->
-            night in schedule.availableDays && night !in schedule.bookedDays
-        }) "" else "Some selected nights are unavailable. Please choose another stay."
+    if (checkIn < CalendarDates.today()) {
+        return "Check-in cannot be in the past."
+    }
+    if (!schedule.canStay(checkIn, checkOut)) {
+        return "Some selected nights are unavailable. Please choose another stay."
+    }
+    return ""
 }

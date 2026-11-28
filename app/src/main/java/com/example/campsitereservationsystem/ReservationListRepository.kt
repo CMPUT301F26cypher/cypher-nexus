@@ -69,8 +69,8 @@ class ReservationListRepository(
             if (nights.isNotEmpty()) {
                 transaction.update(
                     scheduleRef,
-                    "bookedDays", FieldValue.arrayRemove(*nights.toTypedArray()),
-                    "availableDays", FieldValue.arrayUnion(*nights.toTypedArray())
+                    "bookedDates", FieldValue.arrayRemove(*nights.toTypedArray()),
+                    "availableDates", FieldValue.arrayUnion(*nights.toTypedArray())
                 )
             }
             transaction.update(reservationRef, "status", ReserveStatus.CANCELLED.name)
@@ -79,16 +79,20 @@ class ReservationListRepository(
 
     /** Frame 35: tells the entrant that the owner rejected their reservation. */
     suspend fun tellEntrantAboutReject(owner: User, info: ReservationInfo) {
-        val document = db.collection("notifications").document()
         val dates = ReservationLists.bookedDates(info.reservation)
-        val notification = Notification(
-            notifID = document.id,
-            senderID = owner.id,
-            receiverID = info.reservation.entrantID,
-            message = "Your reservation at ${info.campsiteName} ($dates) was rejected by the campsite owner.",
-            timestamp = System.currentTimeMillis()
-        )
-        document.set(notification).await()
+        val message = "Your reservation at ${info.campsiteName} ($dates) was rejected by the campsite owner."
+        saveNotification(owner.id, info.reservation.entrantID, message)
+    }
+
+    /**
+     * US 01.07.02, Frame 64: saves a confirmation for the entrant after they cancel.
+     * Returns the message so the screen can also show it as a phone notification.
+     */
+    suspend fun confirmCancelToEntrant(entrant: User, info: ReservationInfo): String {
+        val dates = ReservationLists.bookedDates(info.reservation)
+        val message = "Your reservation at ${info.campsiteName} ($dates) has been cancelled."
+        saveNotification(entrant.id, entrant.id, message)
+        return message
     }
 
     /**
@@ -116,10 +120,23 @@ class ReservationListRepository(
     }
 
 
+    /** Saves one notification in the same "notifications" collection the team uses. */
+    private suspend fun saveNotification(senderId: String, receiverId: String, message: String) {
+        val document = db.collection("notifications").document()
+        val notification = Notification(
+            notifID = document.id,
+            senderID = senderId,
+            receiverID = receiverId,
+            message = message,
+            timestamp = System.currentTimeMillis()
+        )
+        document.set(notification).await()
+    }
+
     private suspend fun myCampsites(owner: User): List<Campsite> {
         return campsiteRepository.getAll().filter { campsite ->
             campsite.ownerId.isNotBlank() &&
-                (campsite.ownerId == owner.id || campsite.ownerId == owner.deviceId)
+                    (campsite.ownerId == owner.id || campsite.ownerId == owner.deviceId)
         }
     }
 
@@ -174,13 +191,12 @@ class ReservationListRepository(
     }
 
     /** Only gives back nights that are really marked as booked in the campsite's schedule. */
-    private fun nightsToGiveBack(reservation: Reservation, schedule: DocumentSnapshot): List<Int> {
+    private fun nightsToGiveBack(reservation: Reservation, schedule: DocumentSnapshot): List<String> {
         if (!schedule.exists()) {
             return emptyList()
         }
-        val booked = (schedule.get("bookedDays") as? List<*>).orEmpty()
-        val bookedNights = booked.mapNotNull { (it as? Number)?.toInt() }
-        return ReservationLists.may2027Nights(reservation).filter { it in bookedNights }
+        val bookedNights = readAvailabilitySchedule(schedule).bookedDates
+        return ReservationLists.nights(reservation).filter { it in bookedNights }
     }
 
     private suspend fun addTestReservations(entrant: User, campsites: List<Campsite>) {
