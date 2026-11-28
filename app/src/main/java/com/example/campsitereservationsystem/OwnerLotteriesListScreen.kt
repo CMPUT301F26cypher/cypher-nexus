@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.campsitereservationsystem.OwnerCampsitesPath.Campsite
 import com.example.campsitereservationsystem.OwnerCampsitesPath.CampsiteRepository
+import com.google.firebase.Timestamp
 
 @Composable
 fun OwnerLotteriesListScreen(
@@ -69,6 +70,10 @@ fun OwnerLotteriesListScreen(
         mutableStateOf<Lottery?>(null)
     }
 
+    var lotteryEndDates by remember {
+        mutableStateOf<Map<String, Timestamp>>(emptyMap())
+    }
+
     // Retrieve the campsites belonging to the owner
     LaunchedEffect(user?.id) {
         if (user != null) {
@@ -82,15 +87,29 @@ fun OwnerLotteriesListScreen(
     LaunchedEffect(campsites) {
         lotteryCampsites = emptyList()
         noLotteryCampsites = emptyList()
+        lotteryEndDates = emptyMap()
 
+        if (campsites.isEmpty()) return@LaunchedEffect
+
+        var completedRequests = 0
         for (campsite in campsites) {
+
             lotteryRepository.getLotteryByCampsiteID(campsite.id) { lottery ->
                 if (lottery != null && lottery.status != "COMPLETED") {
-                    lotteryCampsites =
-                        lotteryCampsites + campsite
+                    lotteryCampsites = lotteryCampsites + campsite
+                    lottery.registrationEndTimestamp?.let { timestamp ->
+                        lotteryEndDates =
+                            lotteryEndDates + (campsite.id to timestamp)
+                    }
                 } else {
-                    noLotteryCampsites =
-                        noLotteryCampsites + campsite
+                    noLotteryCampsites = noLotteryCampsites + campsite
+                }
+                completedRequests++
+                // Only sort once all requests have completed
+                if (completedRequests == campsites.size) {
+                    lotteryCampsites = lotteryCampsites.sortedBy {
+                        lotteryEndDates[it.id]?.toDate()?.time ?: Long.MIN_VALUE
+                    }
                 }
             }
         }
