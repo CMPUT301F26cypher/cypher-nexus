@@ -85,7 +85,7 @@ fun OwnerLotteriesListScreen(
 
         for (campsite in campsites) {
             lotteryRepository.getLotteryByCampsiteID(campsite.id) { lottery ->
-                if (lottery != null) {
+                if (lottery != null && lottery.status != "COMPLETED") {
                     lotteryCampsites =
                         lotteryCampsites + campsite
                 } else {
