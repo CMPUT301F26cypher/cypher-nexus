@@ -3,12 +3,13 @@
  *   Frame 61: Reservations menu (Active, Past)
  *   Frame 62: Active Reservations, each with View Campsite and Cancel Reservation
  *   Frame 63: View Campsite opens the team's existing campsite details screen
- *   Frame 64: "Cancel Reservation?" popup
+ *   Frame 64: "Cancel Reservation?" popup, then a cancellation notification (US 01.07.02)
  *   Frame 65: Past Reservations
  */
 
 package com.example.campsitereservationsystem
 
+import android.content.Context
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Spacer
@@ -160,6 +161,9 @@ fun EntrantReservationsListScreen(
                 scope.launch {
                     try {
                         repository.cancel(cancelling.reservation)
+                        // US 01.07.02: confirmation of the cancellation by notification.
+                        val message = repository.confirmCancelToEntrant(user, cancelling)
+                        showPhoneNotification(context, user, message)
                         Toast.makeText(context, "Reservation cancelled", Toast.LENGTH_SHORT).show()
                     } catch (e: Exception) {
                         Toast.makeText(context, "Could not cancel. Please try again.", Toast.LENGTH_SHORT).show()
@@ -169,4 +173,14 @@ fun EntrantReservationsListScreen(
             }
         )
     }
+}
+
+/**
+ * Shows a message as a phone notification, using the team's NotificationController.
+ * It respects the user's "notifications on/off" setting and the Android permission.
+ */
+private fun showPhoneNotification(context: Context, user: User, message: String) {
+    val controller = NotificationController(user, context)
+    controller.displayNotification(message)
+    controller.stopNotifications() // we only needed it for this one message
 }
