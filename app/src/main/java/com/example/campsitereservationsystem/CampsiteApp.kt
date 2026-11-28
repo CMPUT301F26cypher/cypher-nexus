@@ -76,11 +76,13 @@ private const val OWNER_LOTTERIES = "owner_lotteries"
 private const val OWNER_PICK_LOTTERY = "owner_pick_lottery"
 private const val OWNER_REGISTER_LOTTERY = "owner_register_lottery"
 
+private const val OWNER_PARTICIPANTS_LOTTERY = "owner_participants_lottery"
+
 private const val OWNER_RESERVATIONS = "owner_reservations"
 
 private const val OWNER_NOTIFICATIONS = "owner_notifications"
 
-//********************OWNER HOME SCREEN********************
+//********************ADMIN HOME SCREEN********************
 
 private const val ADMIN_IMAGES = "admin_images"
 
@@ -131,6 +133,9 @@ fun CampsiteApp() {
 
     var selectedCampsite by remember {
         mutableStateOf<Campsite?>(null)
+    }
+    var selectedLottery by remember {
+        mutableStateOf<Lottery?>(null)
     }
 
     var selectedUser by remember{mutableStateOf<User?>(null)}
@@ -385,12 +390,24 @@ fun CampsiteApp() {
                 user = signedInCamper,
                 campsiteRepository = campsiteRepository,
                 lotteryRepository = lotteryRepository,
+
                 onRegisterLottery = { campsites ->
                     ownerCampsitesWithoutLottery.clear()
                     ownerCampsitesWithoutLottery.addAll(campsites)
 
                     navController.openPage(page, OWNER_PICK_LOTTERY)
                 },
+
+                onParticipantsClick = { lottery, campsite ->
+                    selectedLottery = lottery
+                    selectedCampsite = campsite
+
+                    navController.openPage(
+                        page,
+                        OWNER_PARTICIPANTS_LOTTERY
+                    )
+                },
+
                 onBack = {
                     navController.openPage(page, OWNER_SCREEN)
                 }
@@ -436,6 +453,21 @@ fun CampsiteApp() {
             } else {
                 // No campsite selected; return to the previous screen.
                 navController.closePage(page)
+            }
+        }
+
+        composable(OWNER_PARTICIPANTS_LOTTERY) { page ->
+            val lottery = selectedLottery
+            val campsite = selectedCampsite
+
+            if (lottery != null && campsite != null) {
+                OwnerLotteriesParticipants(
+                    lottery = lottery,
+                    campsite = campsite,
+                    onBack = {
+                        navController.openPage(page, OWNER_LOTTERIES)
+                    }
+                )
             }
         }
 

@@ -47,6 +47,7 @@ fun OwnerLotteriesListScreen(
     campsiteRepository: CampsiteRepository,
     lotteryRepository: LotteryRepository,
     onRegisterLottery: (List<Campsite>) -> Unit,
+    onParticipantsClick: (Lottery, Campsite) -> Unit,
     onBack: () -> Unit
 ) {
     var campsites by remember {
@@ -172,6 +173,13 @@ fun OwnerLotteriesListScreen(
                         ) { lottery ->
                             lotteryToDelete = lottery
                         }
+                    },
+                    onParticipantsClick = {
+                        lotteryRepository.getLotteryByCampsiteID(campsite.id) { lottery ->
+                            if (lottery != null) {
+                                onParticipantsClick(lottery, campsite)
+                            }
+                        }
                     }
                 )
             }
@@ -246,7 +254,8 @@ fun LotteryListCards(
     campsite: Campsite,
     name: String,
     location: String,
-    onDeleteClick: () -> Unit
+    onDeleteClick: () -> Unit,
+    onParticipantsClick: () -> Unit
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -292,11 +301,23 @@ fun LotteryListCards(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
 
-                LotteryListButtons("Update", modifier = Modifier.weight(1f), {  })
+                LotteryListButtons(
+                    text ="Update",
+                    modifier = Modifier.weight(1f),
+                    onClick ={  }
+                )
 
-                LotteryListButtons("Delete", modifier = Modifier.weight(1f), onDeleteClick)
+                LotteryListButtons(
+                    text ="Delete",
+                    modifier = Modifier.weight(1f),
+                    onClick = { onDeleteClick() }
+                )
 
-                LotteryListButtons("Participants", modifier = Modifier.weight(1f), {})
+                LotteryListButtons(
+                    text ="Participants",
+                    modifier = Modifier.weight(1f),
+                    onClick ={ onParticipantsClick() }
+                )
             }
         }
     }
@@ -380,62 +401,3 @@ fun DeleteLottery(
         }
     )
 }
-
-
-
-/*
-@Composable
-fun DeleteLottery(
-    lottery: Lottery,
-    lotteryToDelete: Lottery?,
-    onDismiss: () -> Unit,
-    onDeleteLottery: (Lottery) -> Unit
-) {
-    lotteryToDelete?.let {
-
-        AlertDialog(
-            onDismissRequest = onDismiss,
-
-            containerColor = Color.White,
-            titleContentColor = Color.Black,
-            textContentColor = Color.Black,
-
-            title = {
-                Text("Delete Lottery?")
-            },
-
-            text = {
-                Text(
-                    "Are you sure you want to delete this lottery? " +
-                            "This action cannot be undone."
-                )
-            },
-
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        onDeleteLottery(lottery)
-                        onDismiss()
-                    },
-                    colors = ButtonDefaults.textButtonColors(
-                        contentColor = Color(0xFFB3261E)
-                    )
-                ) {
-                    Text("Delete")
-                }
-            },
-
-            dismissButton = {
-                TextButton(
-                    onClick = onDismiss,
-                    colors = ButtonDefaults.textButtonColors(
-                        contentColor = Color(0xFF819F5C)
-                    )
-                ) {
-                    Text("Cancel")
-                }
-            }
-        )
-    }
-}
-*/
