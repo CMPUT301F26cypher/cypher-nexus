@@ -500,7 +500,8 @@ fun CampsiteApp() {
                 onNotifications = {navController.openPage(page, ADMIN_NOTIFICATIONS)},
                 onProfiles = {navController.openPage(page, ADMIN_PROFILES)},
                 onCampsites = {navController.openPage(page, ADMIN_CAMPSITES)},
-                onMessages = {}
+                onMessages = {},
+                onInbox = {}
             )
         }
 
