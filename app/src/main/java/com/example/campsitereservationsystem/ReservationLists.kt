@@ -1,7 +1,6 @@
 /*
  * Sorting reservations into the Active, Past and Cancelled lists
  * (Owner Frames 34, 36, 37 and Entrant Frames 62, 65).
- * There is no Firebase in this file, so it is easy to unit test.
  */
 
 package com.example.campsitereservationsystem
@@ -96,24 +95,11 @@ object ReservationLists {
     }
 
     /**
-     * The nights of a stay as May 2027 day numbers, because that is how the
-     * booking calendar stores nights today (availabilitySchedules → bookedDays).
-     * Example: 2027-05-14 to 2027-05-16 gives [14, 15]. The check-out day is not a night.
-     *
-     *
-     * When the team moves to real calendar dates, I will change this function changes.
+     * The nights of a stay as real dates. The check-out day is not a night.
+     * Example: 2027-05-14 to 2027-05-16 gives ["2027-05-14", "2027-05-15"].
+     * Used to give the nights back to the campsite when a reservation is cancelled or rejected.
      */
-    fun may2027Nights(reservation: Reservation): List<Int> {
-        val checkIn = toDate(reservation.startDate) ?: return emptyList()
-        val checkOut = toDate(reservation.endDate) ?: return emptyList()
-        val nights = mutableListOf<Int>()
-        var night = checkIn
-        while (night.isBefore(checkOut)) {
-            if (night.year == 2027 && night.monthValue == 5) {
-                nights.add(night.dayOfMonth)
-            }
-            night = night.plusDays(1)
-        }
-        return nights
+    fun nights(reservation: Reservation): List<String> {
+        return CalendarDates.nightsBetween(reservation.startDate, reservation.endDate)
     }
 }

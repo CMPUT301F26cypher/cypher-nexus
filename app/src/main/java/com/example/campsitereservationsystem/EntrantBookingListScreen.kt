@@ -42,8 +42,9 @@ private fun EntrantBookingContent(user: User, onBack: () -> Unit) {
     var options by remember { mutableStateOf(emptyList<LotteryBookingOption>()) }
     var selected by remember { mutableStateOf<LotteryBookingOption?>(null) }
     var schedule by remember { mutableStateOf<AvailabilitySchedule?>(null) }
-    var checkIn by remember { mutableStateOf<Int?>(null) }
-    var checkOut by remember { mutableStateOf<Int?>(null) }
+    // Real dates as "yyyy-MM-dd", for example "2027-01-09".
+    var checkIn by remember { mutableStateOf<String?>(null) }
+    var checkOut by remember { mutableStateOf<String?>(null) }
     var acceptedRules by remember { mutableStateOf(false) }
     var confirmed by remember { mutableStateOf<Reservation?>(null) }
     var busy by remember { mutableStateOf(false) }
@@ -171,12 +172,13 @@ private fun EntrantBookingContent(user: User, onBack: () -> Unit) {
                             if (!busy) {
                                 error = null
                                 acceptedRules = false
+                                // First tap (or a tap before check-in) picks check-in; the next tap picks check-out.
                                 if (start == null || end != null || day <= start) {
-                                    if (day < 31 && day in availability.availableDays && day !in availability.bookedDays) {
+                                    if (availability.isFree(day) && day >= CalendarDates.today()) {
                                         checkIn = day
                                         checkOut = null
                                     } else {
-                                        error = "Choose an available check-in night before 31 May."
+                                        error = "Choose an available check-in night."
                                     }
                                 } else {
                                     val problem = lotteryDateProblem(availability, start, day)
@@ -184,8 +186,8 @@ private fun EntrantBookingContent(user: User, onBack: () -> Unit) {
                                 }
                             }
                         }
-                        start?.let { Text("Check-in: $it May 2027") }
-                        end?.let { Text("Check-out: $it May 2027") }
+                        start?.let { Text("Check-in: ${CalendarDates.shortText(it)}") }
+                        end?.let { Text("Check-out: ${CalendarDates.shortText(it)}") }
                         Button(enabled = !busy && start != null && end != null, onClick = {
                             error = null
                             acceptedRules = false
@@ -198,7 +200,8 @@ private fun EntrantBookingContent(user: User, onBack: () -> Unit) {
                     item {
                         Text(choice.campsite.name, style = MaterialTheme.typography.titleMedium)
                         Text(choice.campsite.location)
-                        Text("$start May 2027 to $end May 2027 (${end - start} nights)")
+                        val nights = CalendarDates.nightsBetween(start, end).size
+                        Text("${CalendarDates.shortText(start)} to ${CalendarDates.shortText(end)} ($nights nights)")
                         Text("Campsite rules", style = MaterialTheme.typography.titleMedium)
                         Text(choice.campsite.rules.ifBlank { "No additional rules were provided by the owner." })
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -221,8 +224,8 @@ private fun EntrantBookingContent(user: User, onBack: () -> Unit) {
                     item {
                         Text("Reservation confirmed", style = MaterialTheme.typography.titleMedium)
                         choice?.let { Text(it.campsite.name) }
-                        Text("Check-in: ${receipt.startDate}")
-                        Text("Check-out: ${receipt.endDate}")
+                        Text("Check-in: ${CalendarDates.shortText(receipt.startDate)}")
+                        Text("Check-out: ${CalendarDates.shortText(receipt.endDate)}")
                         Text("Reservation: ${receipt.reservationID}")
                     }
                 }
