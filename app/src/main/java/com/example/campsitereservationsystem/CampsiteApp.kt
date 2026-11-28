@@ -12,7 +12,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,8 +36,6 @@ import com.example.campsitereservationsystem.EntrantPath.CampsiteListScreen
 private const val WELCOME = "welcome"
 private const val POLICY = "policy"
 private const val TEST_MENU = "test_menu"
-private const val AVAILABILITY = "availability"
-private const val BOOKING = "booking"
 private const val LOTTERY = "lottery"
 private const val IMAGE_TEST = "image_test"
 private const val ACCOUNT = "account"
@@ -74,6 +71,7 @@ private const val OWNER_REGISTER_CAMPSITE = "owner_register_campsite"
 private const val OWNER_LOTTERIES = "owner_lotteries"
 //**********My Lotteries buttons **********
 private const val OWNER_PICK_LOTTERY = "owner_pick_lottery"
+private const val OWNER_AVAILABILITY = "owner_availability"
 private const val OWNER_REGISTER_LOTTERY = "owner_register_lottery"
 
 private const val OWNER_RESERVATIONS = "owner_reservations"
@@ -161,43 +159,12 @@ fun CampsiteApp() {
     }
     //val ownerSites = remember { mutableStateListOf<Campsite>() }
 
-    // Reusing sample campsite for the availability and booking demos.
-    val sampleCamp = remember {
-        Campsite(
-            id = "SAMPLE_SPRUCE_RIDGE",
-            name = "Spruce Ridge",
-            ownerId = "sample-owner",
-            location = "Jasper area, Alberta",
-            description = "The sample campsite used by the availability calendar.",
-            maxOccupancy = 4,
-            rules = "Keep the site clean. Quiet hours are 10 pm to 7 am."
-        )
-    }
-    // Sharing the same sample dates across both screens as the user moves around.
-    val demoNights = remember {
-        ReservationRepository(localOnly = true).apply {
-            saveAvailabilitySchedule(sampleCamp.id, AvailabilitySchedule())
-        }
-    }
     val deviceCamper = remember(deviceId) { User(id = deviceId) }
     // Using the account profile when one exists and the device profile otherwise.
     val currentUser = signedInCamper ?: deviceCamper //used for lotteryScreen testing
-    val bookingCamper by rememberUpdatedState(signedInCamper ?: deviceCamper)
-    // Keeping the same controller while the guest stays the same.
-    val bookingController = remember(bookingCamper.id) {
-        ReservationController(
-            campsite = sampleCamp,
-            campsiteName = "Spruce Ridge",
-            cancellationPolicy = "Contact the owner about changes. Cancellation is not available in this prototype.",
-            winnerId = bookingCamper.id,
-            repository = demoNights,
-            // Supplying the sample winning opportunity for the demo.
-            isWinner = true
-        )
-    }
-    // Making the current controller available to the registered route after a change of guest.
-    val currentBookingController by rememberUpdatedState(bookingController)
     val lotteryRepository = remember { LotteryRepository() }
+    // Real-date availability for the owner Availability screen (Frames 22-23, 26, 28).
+    val availabilityRepository = remember { AvailabilityRepository() }
 
     // Keeping the same button destinations that the team wired up in MainActivity.
     // Starting at Welcome and registering the other screens on the same stack.
@@ -207,7 +174,8 @@ fun CampsiteApp() {
             // Keeping the original Welcome actions.
             WelcomeScreen(
                 onFindCampsite = { navController.openPage(page, SCAN_CAMPSITE_ROUTE) },
-                onManageCampsites = { navController.openPage(page, AVAILABILITY) },
+                // Opens the real My Campsites (the old May 2027 demo calendar was removed).
+                onManageCampsites = { navController.openPage(page, OWNER_CAMPSITES_ROUTE) },
                 onPolicyClick = { navController.openPage(page, POLICY) },
                 onOpenTestMenu = { navController.openPage(page, TEST_MENU) },
                 onBrowseCampsites = { navController.openPage(page, BROWSE_CAMPSITES) }
@@ -243,7 +211,6 @@ fun CampsiteApp() {
                 onImages = { navController.openPage(page, IMAGE_TEST) },
                 onOwnerCampsites = { navController.openPage(page, OWNER_CAMPSITES_ROUTE) },
                 onScan = { navController.openPage(page, SCAN_CAMPSITE_ROUTE) },
-                onBooking = { navController.openPage(page, BOOKING) },
                 // TEMPORARY (US 02.04.03, 02.04.04): opens Lottery Details until My Lotteries exists.
                 onLotteryDetails = { navController.openPage(page, TEMP_PICK_FOR_LOTTERY_ROUTE) },
                 onBack = { navController.closePage(page) }
@@ -444,13 +411,35 @@ fun CampsiteApp() {
                     // Remember which campsite the owner selected.
                     selectedCampsite = campsite
 
-                    // Open the Lottery Details screen.
-                    navController.openPage(page, OWNER_REGISTER_LOTTERY)
+                    // Frames 22-23: choose the available dates first, then Lottery Details.
+                    navController.openPage(page, OWNER_AVAILABILITY)
                 },
                 onBack = {
                     navController.openPage(page, OWNER_LOTTERIES)
                 }
             )
+        }
+
+        // Frames 22-23: the owner picks which real dates winners can book.
+        composable(OWNER_AVAILABILITY) { page ->
+            val campsite = selectedCampsite
+
+            if (campsite != null) {
+                OwnerAvailabilityScreen(
+                    campsite = campsite,
+                    repository = availabilityRepository,
+                    onConfirmed = {
+                        // Frame 24: continue to Lottery Details.
+                        navController.openPage(page, OWNER_REGISTER_LOTTERY)
+                    },
+                    onCancel = {
+                        navController.closePage(page)
+                    }
+                )
+            } else {
+                // No campsite selected; return to the previous screen.
+                LaunchedEffect(Unit) { navController.closePage(page) }
+            }
         }
 
         composable(OWNER_REGISTER_LOTTERY) { page ->
@@ -567,25 +556,6 @@ fun CampsiteApp() {
             )
         }
 
-        composable(AVAILABILITY) { page ->
-            // Opening Arpit's existing calendar (9b13916).
-            AvailabilityScreen(
-                schedule = demoNights.localSchedule(sampleCamp.id) ?: AvailabilitySchedule(),
-                onSave = { schedule ->
-                    demoNights.saveAvailabilitySchedule(sampleCamp.id, schedule)
-                },
-                onBack = { navController.closePage(page) }
-            )
-        }
-        composable(BOOKING) { page ->
-            // Opening Arpit's entrant booking demo with the shared dates (9df1603, 9f24e48).
-            EntrantBookingScreen(
-                controller = currentBookingController,
-                guest = bookingCamper,
-                onBack = { navController.closePage(page) }
-            )
-        }
-
         //Once LotteryScreen is removed we can remove this chunk as well
         /*
         composable(LOTTERY) { page ->
@@ -658,7 +628,6 @@ private fun TestMenu(
     onImages: () -> Unit,
     onOwnerCampsites: () -> Unit,
     onScan: () -> Unit,
-    onBooking: () -> Unit,
     onLotteryDetails: () -> Unit,
     onBack: () -> Unit
 ) {
@@ -671,10 +640,8 @@ private fun TestMenu(
         Button(onClick = onAccount) { Text("Account") }
         Button(onClick = onLottery) { Text("Lottery WIP") }
         Button(onClick = onImages) { Text("Image Upload Test Screen") }
-        // Keeping the real owner list separate from the sample availability button on Welcome.
         Button(onClick = onOwnerCampsites) { Text("My Campsites") }
         Button(onClick = onScan) { Text("Scan QR Code") }
-        Button(onClick = onBooking) { Text("Entrant booking demo") }
         Button(onClick = onLotteryDetails) { Text("Lottery Details (TEMP)") }
         Button(onClick = onBack) { Text("Back to welcome") }
     }

@@ -82,8 +82,8 @@ data class AvailabilitySchedule(
 
     // ------------------------------------------------------------------
     // TEMPORARY BRIDGE for the campsite search date filter (Juan's code).
-    // His filter still uses May 2027 day numbers (1-31), so these two give
-    // him the same numbers worked out from the real dates.
+    // Your filter still uses May 2027 day numbers (1-31), so these two give
+    // you the same numbers worked out from the real dates.
     // Delete both once the filter uses real dates.
     // ------------------------------------------------------------------
 
