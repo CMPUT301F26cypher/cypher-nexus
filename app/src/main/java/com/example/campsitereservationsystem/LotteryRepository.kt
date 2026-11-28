@@ -520,4 +520,105 @@ class LotteryRepository {
         }
     }
 
+    /**
+     * This function allows an entrant to leave a lottery waiting list.
+     *
+     * @param campsiteID The campsite whose lottery the entrant wants to leave.
+     * @param userID The ID of the entrant leaving the lottery.
+     * @return True if the entrant was successfully removed.
+     */
+    suspend fun leaveWaitingList(
+        campsiteID: String,
+        userID: String
+    ): Boolean {
+
+        if (campsiteID.isBlank() || userID.isBlank()) {
+            return false
+        }
+
+        val lotteryRef = lotteriesRef.document(campsiteID)
+
+        // We use a transaction to prevent conflicting waiting list updates
+        return db.runTransaction { transaction ->
+
+            val document = transaction.get(lotteryRef)
+
+            // Check that the lottery exists
+            if (!document.exists()) {
+                return@runTransaction false
+            }
+
+            // Entrants can only leave before the lottery draw starts
+            val status = document.getString("status")
+
+            if (status != "OPEN" && status != "FULL") {
+                return@runTransaction false
+            }
+
+            // Retrieve the current waiting list from Firebase
+            val rawWaitingList = document.get("waitingList")
+
+            val waitingList = when (rawWaitingList) {
+                null -> emptyList<Any>()
+                is List<*> -> rawWaitingList
+                else -> throw IllegalStateException(
+                    "Invalid waiting list"
+                )
+            }
+
+            // Check whether the entrant is actually registered
+            val hasJoined = waitingList.any { entry ->
+                (entry as? Map<*, *>)?.get("id") == userID
+            }
+
+            if (!hasJoined) {
+                return@runTransaction false
+            }
+
+            // Remove only the entrant whose ID matches
+            val updatedWaitingList = waitingList.filterNot { entry ->
+                (entry as? Map<*, *>)?.get("id") == userID
+            }
+
+            // Save the updated waiting list in Firebase
+            transaction.update(
+                lotteryRef,
+                "waitingList",
+                updatedWaitingList
+            )
+
+            // If the lottery was full, check whether registration is still open
+            if (status == "FULL") {
+
+                val now = Timestamp.now()
+
+                val start = document.getTimestamp(
+                    "registrationStartTimestamp"
+                ) ?: document.getTimestamp("startTimestamp")
+
+                val end = document.getTimestamp(
+                    "registrationEndTimestamp"
+                ) ?: document.getTimestamp("endTimestamp")
+
+                // Reopen the lottery if registration is still active
+                if (start != null &&
+                    end != null &&
+                    now >= start &&
+                    now < end
+                ) {
+                    transaction.update(
+                        lotteryRef,
+                        "status",
+                        "OPEN"
+                    )
+                }
+            }
+
+            true
+
+        }.await()
+    }
+
 }
+
+
