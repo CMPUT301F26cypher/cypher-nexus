@@ -37,6 +37,7 @@ android {
 }
 
 dependencies {
+    testImplementation("org.mockito:mockito-core:5.20.0")
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material3)
