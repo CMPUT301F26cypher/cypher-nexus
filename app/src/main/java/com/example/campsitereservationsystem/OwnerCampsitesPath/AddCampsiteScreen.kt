@@ -27,7 +27,7 @@ import com.example.campsitereservationsystem.OwnerCampsitesPath.Campsite
 fun AddCampsiteScreen(
     campsite: Campsite? = null,
     onSave: (
-        Uri?, String, String, String, String,
+        Uri?, String, String, String, String, String,
         String, String, String, String
     ) -> Unit,
     onCancel: () -> Unit
@@ -83,6 +83,12 @@ fun AddCampsiteScreen(
     var maxOccupancy by remember(campsite) {
         mutableStateOf(
             campsite?.maxOccupancy?.toString() ?: ""
+        )
+    }
+
+    var rules by remember(campsite) {
+        mutableStateOf(
+            campsite?.rules?: ""
         )
     }
 
@@ -258,6 +264,15 @@ fun AddCampsiteScreen(
             )
 
             OutlinedTextField(
+                value = rules,
+                onValueChange = { rules = it },
+                label = { Text("Rules and Policies") },
+                modifier = Modifier.fillMaxWidth(),
+                colors = fieldColors
+            )
+
+
+            OutlinedTextField(
                 value = tags,
                 onValueChange = { tags = it },
                 label = {
@@ -298,6 +313,7 @@ fun AddCampsiteScreen(
                         description,
                         amenities,
                         maxOccupancy,
+                        rules,
                         latitude,
                         longitude,
                         tags

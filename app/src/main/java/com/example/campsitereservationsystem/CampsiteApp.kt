@@ -497,7 +497,8 @@ fun CampsiteApp() {
                 onNotifications = {navController.openPage(page, ADMIN_NOTIFICATIONS)},
                 onProfiles = {navController.openPage(page, ADMIN_PROFILES)},
                 onCampsites = {navController.openPage(page, ADMIN_CAMPSITES)},
-                onMessages = {}
+                onMessages = {},
+                onInbox = {navController.openPage(page, INBOX)}
             )
         }
 
@@ -520,6 +521,10 @@ fun CampsiteApp() {
 
         composable(ADMIN_PROFILES){ page ->
             AdminProfileReview(
+                onViewProfile = { user ->
+                    selectedUser = user
+                    navController.openPage(page, ADMIN_PROFILE_DETAILS)
+                },
                 currentUserId = currentUser.id,
                 onBack = {
                     navController.closePage(page)

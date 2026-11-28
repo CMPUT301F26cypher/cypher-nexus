@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.Color
 
 @Composable
 fun AdminProfileReview(
+    onViewProfile: (User) -> Unit,
     currentUserId: String = "",
     onBack: () -> Unit
 ) {
@@ -62,6 +63,9 @@ fun AdminProfileReview(
             AdminProfileRow(
                 user = user,
                 canRemove = user.id != currentUserId,
+                onViewProfile = {
+                    onViewProfile(user)
+                },
                 onRemove = { toRemove = user }
             )
             }
@@ -92,6 +96,7 @@ fun AdminProfileReview(
 @Composable
 private fun AdminProfileRow(
     user: User,
+    onViewProfile: () -> Unit,
     canRemove: Boolean,
     onRemove: () -> Unit
 ) {

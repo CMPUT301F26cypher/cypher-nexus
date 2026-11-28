@@ -497,7 +497,7 @@ private fun CampsiteFormPage(
         campsite = originalSite,
         // Returning from the form without submitting its values when the owner cancels.
         onCancel = onBack,
-        onSave = save@{ imageUri, name, location, description, amenities, occupancy, latitude, longitude, tags ->
+        onSave = save@{ imageUri, name, location, description, amenities, occupancy, rules, latitude, longitude, tags ->
             if (savingSite) return@save
             // Checking the owner of an existing record before editing.
             if (originalSite != null && originalSite.ownerId != ownerId) {
@@ -515,6 +515,7 @@ private fun CampsiteFormPage(
                 // Converting comma-separated form entries into lists.
                 amenities = amenities.commaSeparatedItems(),
                 maxOccupancy = occupancy.toIntOrNull() ?: 0,
+                rules = rules,
                 latitude = latitude.toDoubleOrNull(),
                 longitude = longitude.toDoubleOrNull(),
                 tags = tags.commaSeparatedItems()
