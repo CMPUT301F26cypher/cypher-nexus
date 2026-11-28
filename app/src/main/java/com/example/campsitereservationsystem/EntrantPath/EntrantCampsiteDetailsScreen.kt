@@ -98,7 +98,13 @@ fun EntrantCampsiteDetailsScreen(
     var isLotteryActive = false
     var isLotteryClosed = false
     var isLotteryFull = false
-    var isLotteryCompleted = false
+
+    var isAlreadyJoined by remember(campsite.id, user.id) {
+        mutableStateOf(false)
+    }
+    var isCheckingWaitingList by remember(campsite.id, user.id) {
+        mutableStateOf(true)
+    }
 
     lottery?.let {
         if (it.status == "OPEN") {
@@ -115,6 +121,32 @@ fun EntrantCampsiteDetailsScreen(
         }
 
              */
+    }
+
+    LaunchedEffect(campsite.id, user.id, lottery?.campsiteID) {
+        val currentLottery = lottery
+
+        if (currentLottery == null) {
+            isCheckingWaitingList = true
+            return@LaunchedEffect
+        }
+
+        isCheckingWaitingList = true
+
+        lotteryRepository.getWaitingList(
+            campsiteID = campsite.id,
+            onResult = { waitingList ->
+
+                isAlreadyJoined = waitingList.any {
+                    it.id == user.id
+                }
+
+                isCheckingWaitingList = false
+            },
+            onError = {
+                isCheckingWaitingList = false
+            }
+        )
     }
 
     val scope = rememberCoroutineScope()
@@ -294,7 +326,9 @@ fun EntrantCampsiteDetailsScreen(
             Spacer(modifier = Modifier.height(12.dp))
 
             Text(
-                text = if (isLotteryActive) {
+                text = if (isAlreadyJoined) {
+                    "Already Joined"
+                } else if (isLotteryActive) {
                     "Lottery Active"
                 } else if (isLotteryClosed) {
                     "Lottery Registration has not started yet"
@@ -329,21 +363,40 @@ fun EntrantCampsiteDetailsScreen(
                                 scope = scope,
                                 context = context
                             )
+
+                            // Refresh waiting list after attempting to join
+                            lotteryRepository.getWaitingList(
+                                campsiteID = campsite.id,
+                                onResult = { waitingList ->
+                                    isAlreadyJoined = waitingList.any {
+                                        it.id == user.id
+                                    }
+                                }
+                            )
                         }
                     }
                 },
-                enabled = isLotteryActive && lottery != null,
+                enabled = isLotteryActive &&
+                        lottery != null &&
+                        !isAlreadyJoined &&
+                        !isCheckingWaitingList,
                 modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = green,
-                    contentColor = Color.Black
+                    containerColor = if (isLotteryActive && !isAlreadyJoined) {
+                        green
+                    } else {
+                        green.copy(alpha = 0.5f)
+                    },
+                    contentColor = Color.Black,
+                    disabledContainerColor = green.copy(alpha = 0.5f),
+                    disabledContentColor = Color.Black
                 )
             ) {
                 Text(
-                    text = if (isLotteryActive) {
-                        "Join Waiting List"
-                    } else {
-                        "Lottery Inactive"
+                    text = when {
+                        isAlreadyJoined -> "Already Joined"
+                        isLotteryActive -> "Join Waiting List"
+                        else -> "Lottery Inactive"
                     }
                 )
             }
