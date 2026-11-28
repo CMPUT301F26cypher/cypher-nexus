@@ -1,60 +1,104 @@
-// Keeping the open and booked nights for the May 2027 sample calendar.
+// The dates of one campsite: which nights the owner opened, and which are already booked.
 
 package com.example.campsitereservationsystem
 
 /**
- * Sample overnight availability for May 2027.
- * Dates are kept in memory; other months and database storage are not connected.
+ * The availability of one campsite, using real dates.
+ * Every date is a "yyyy-MM-dd" string, for example "2027-01-09".
+ * Saved in Firestore at availabilitySchedules/{campsiteId}.
  *
- * @property availableDays Nights offered by the owner, excluding booked nights.
- * @property bookedDays Occupied nights that availability edits must preserve.
+ * Owner side (Frames 22-23, 26, 28): the owner opens and closes dates.
+ * Entrant side (Frames 56-57): the entrant picks free nights to book.
+ *
+ * @property availableDates Nights the owner opened for booking.
+ * @property bookedDates Nights that already have a reservation. Nobody can change these by tapping.
  */
 data class AvailabilitySchedule(
-    val availableDays: Set<Int> = setOf(
-        7, 8, 9, 10, 11, 12, 13,
-        16, 17, 18, 19, 20,
-        23, 24, 25, 26, 27, 30, 31
-    ),
-    val bookedDays: Set<Int> = setOf(14, 15, 21, 22, 28, 29)
+    val availableDates: Set<String> = emptySet(),
+    val bookedDates: Set<String> = emptySet()
 ) {
-    init {
-        // Checking that every open night belongs to the sample month and is free of existing bookings.
-        for (day in availableDays) {
-            require(day in 1..31) { "The date must be in May." }
-            require(day !in bookedDays) { "A booked night cannot be available." }
-        }
 
-        for (day in bookedDays) {
-            require(day in 1..31) { "The date must be in May." }
-        }
+    /** A night is free when the owner opened it and nobody has booked it. */
+    fun isFree(date: String): Boolean {
+        return date in availableDates && date !in bookedDates
     }
 
     /**
-     * Updates the selected nights while keeping existing bookings.
-     *
-     * @param days Day numbers in May 2027 to update.
-     * @param makeAvailable True to open the nights, false to close them.
-     * @return A copy of the schedule with the requested changes.
-     * @throws IllegalArgumentException If a day is outside the range 1 to 31.
+     * Every night must be free. The check-out day itself does not need to be free.
      */
-    fun withAvailability(days: List<Int>, makeAvailable: Boolean): AvailabilitySchedule {
-        // Editing a separate set so the original schedule can still be used until the owner saves the draft.
-        val changedDays = availableDays.toMutableSet()
-
-        for (day in days) {
-            require(day in 1..31) { "Pick a date from 1 to 31 May." }
-
-            if (day in bookedDays) {
-                continue
-            }
-
-            if (makeAvailable) {
-                changedDays.add(day)
-            } else {
-                changedDays.remove(day)
-            }
+    fun canStay(checkIn: String, checkOut: String): Boolean {
+        val nights = CalendarDates.nightsBetween(checkIn, checkOut)
+        if (nights.isEmpty()) {
+            return false
         }
+        return nights.all { night -> isFree(night) }
+    }
 
-        return copy(availableDays = changedDays.toSet())
+    /**
+     * Owner side: may the owner open or close this date?
+     * Not if it is booked (Frame 26: pressing it does nothing), and not if it is in the past.
+     */
+    fun canChange(date: String, today: String): Boolean {
+        if (date in bookedDates) {
+            return false
+        }
+        return date >= today
+    }
+
+    /**
+     * Owner side: opens a closed date, or closes an open date (Frame 23: dates work as a toggle).
+     * Booked and past dates stay as they are.
+     */
+    fun toggle(date: String, today: String): AvailabilitySchedule {
+        if (!canChange(date, today)) {
+            return this
+        }
+        if (date in availableDates) {
+            return copy(availableDates = availableDates - date)
+        }
+        return copy(availableDates = availableDates + date)
+    }
+
+    /**
+     * Picks the date whose month the calendar should open on:
+     * the first saved date from today onward, or today if there is none.
+     * (Frame 22: a new lottery starts at the current month. Frame 26: an update starts at the saved dates.)
+     */
+    fun firstDateToShow(today: String): String {
+        val upcomingDates = (availableDates + bookedDates).filter { date -> date >= today }
+        return upcomingDates.minOrNull() ?: today
+    }
+
+    /**
+     * Owner side: checks the calendar before Confirm.
+     * @return An empty string if it is fine, or a message for the error popup.
+     */
+    fun problem(): String {
+        if (availableDates.isEmpty() && bookedDates.isEmpty()) {
+            return "Please choose at least one date that winners can book."
+        }
+        return ""
+    }
+
+    // ------------------------------------------------------------------
+    // TEMPORARY BRIDGE for the campsite search date filter (Juan's code).
+    // His filter still uses May 2027 day numbers (1-31), so these two give
+    // him the same numbers worked out from the real dates.
+    // Delete both once the filter uses real dates.
+    // ------------------------------------------------------------------
+
+    /** TEMPORARY: free nights in May 2027 as day numbers, for the old date filter. */
+    val availableDays: Set<Int>
+        get() = may2027DayNumbers(availableDates - bookedDates)
+
+    /** TEMPORARY: booked nights in May 2027 as day numbers, for the old date filter. */
+    val bookedDays: Set<Int>
+        get() = may2027DayNumbers(bookedDates)
+
+    private fun may2027DayNumbers(dates: Set<String>): Set<Int> {
+        return dates
+            .filter { date -> date.startsWith("2027-05-") }
+            .map { date -> CalendarDates.dayNumber(date) }
+            .toSet()
     }
 }
