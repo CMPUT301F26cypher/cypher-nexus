@@ -93,8 +93,7 @@ fun OwnerCampsitesScreen(
         // Screen title
         Text(
             text = "My Campsites",
-            fontSize = 28.sp,
-            fontWeight = FontWeight.Bold,
+            fontSize = 40.sp,
             modifier = Modifier.align(
                 Alignment.CenterHorizontally
             )
@@ -107,10 +106,17 @@ fun OwnerCampsitesScreen(
             onClick = onAddCampsite,
             modifier = Modifier.align(
                 Alignment.CenterHorizontally
+            ).size(
+                width = 275.dp,
+                height = 50.dp
             ),
             colors = buttonColors
         ) {
-            Text("Register Campsite")
+            Text(
+                text = "Register Campsite",
+                fontSize = 15.sp,
+                color = Color.Black
+            )
         }
 
         Spacer(modifier = Modifier.height(24.dp))

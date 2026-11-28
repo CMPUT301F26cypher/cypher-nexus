@@ -277,41 +277,6 @@ fun CampsiteApp() {
             )
         }
 
-        /*
-        // Browse campsites destination
-        composable(ENTRANT_CAMPSITES) { page ->
-
-            val goBack = { navController.closePage(page) }
-
-            EntrantCampsiteListScreen(
-                onBack = goBack,
-                onCampsiteSelected = { campsiteId ->
-
-                    // Avoid duplicate campsites
-                    recentlyViewedIds.remove(campsiteId)
-
-                    // Put the newest campsite first
-                    recentlyViewedIds.add(0, campsiteId)
-
-                    // Keep only the last 5 campsites
-                    if (recentlyViewedIds.size > 5) {
-                        recentlyViewedIds.removeAt(
-                            recentlyViewedIds.lastIndex
-                        )
-                    }
-
-                    // Navigate to campsite details
-                    navController.openPage(
-                        page,
-                        siteRoute(ENTRANT_DETAILS_ROUTE, campsiteId)
-                    )
-                },
-                recentlyViewedIds = recentlyViewedIds,
-                reviewRepository = reviewRepository
-            )
-        }
-        */
-
 
         // Joined Lotteries page
         composable(ENTRANT_LOTTERIES) { page ->

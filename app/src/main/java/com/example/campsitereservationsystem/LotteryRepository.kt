@@ -153,14 +153,31 @@ class LotteryRepository {
         lottery.status = newStatus
     }
 
+
     /**
      * This function deletes a lottery from Firebase.
      *
      * @param lottery The lottery we want to delete.
+     * @param onSuccess Called when the lottery is successfully deleted.
+     * @param onFailure Called if the deletion fails.
      */
-    fun deleteLottery(lottery: Lottery) {
-        lotteriesRef.document(lottery.campsiteID).delete()
+    fun deleteLottery(
+        lottery: Lottery,
+        onSuccess: () -> Unit = {},
+        onFailure: (Exception) -> Unit = {}
+    ) {
+        lotteriesRef.document(lottery.campsiteID)
+            .delete()
+            .addOnSuccessListener {
+                println("Lottery successfully deleted")
+                onSuccess()
+            }
+            .addOnFailureListener { exception ->
+                println("Error deleting lottery: ${exception.message}")
+                onFailure(exception)
+            }
     }
+
 
     /**
      * This function converts a date and time into a Firebase Timestamp.
