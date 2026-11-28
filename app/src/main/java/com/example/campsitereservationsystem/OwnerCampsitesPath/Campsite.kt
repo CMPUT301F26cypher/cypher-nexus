@@ -29,6 +29,5 @@ data class Campsite(
     val imageData: Blob? = null,
 
     // Campsite categories
-    val tags: List<String> = emptyList(),
-    val rules: String = "",
+    val tags: List<String> = emptyList()
 )

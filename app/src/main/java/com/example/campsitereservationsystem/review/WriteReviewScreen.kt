@@ -1,3 +1,4 @@
+// US 01.13.02 - Post a review for a campsite.
 package com.example.campsitereservationsystem.EntrantPath
 
 import androidx.activity.compose.BackHandler
