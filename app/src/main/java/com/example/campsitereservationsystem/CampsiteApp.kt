@@ -75,6 +75,8 @@ private const val OWNER_LOTTERIES = "owner_lotteries"
 //**********My Lotteries buttons **********
 private const val OWNER_PICK_LOTTERY = "owner_pick_lottery"
 private const val OWNER_AVAILABILITY = "owner_availability"
+
+private const val OWNER_UPDATE_LOTTERY = "owner_update_lottery"
 private const val OWNER_REGISTER_LOTTERY = "owner_register_lottery"
 
 private const val OWNER_PARTICIPANTS_LOTTERY = "owner_participants_lottery"
@@ -143,6 +145,10 @@ fun CampsiteApp() {
 
     var bookingCampsite by remember {
         mutableStateOf<Campsite?>(null)
+    }
+
+    var editingAvailability by remember {
+        mutableStateOf(false)
     }
 
 
@@ -415,6 +421,18 @@ fun CampsiteApp() {
                     navController.openPage(page, OWNER_PICK_LOTTERY)
                 },
 
+                onUpdateClick = { lottery, campsite ->
+
+                    selectedLottery = lottery
+                    selectedCampsite = campsite
+                    editingAvailability = true
+
+                    navController.openPage(
+                        page,
+                        OWNER_UPDATE_LOTTERY
+                    )
+                },
+
                 onParticipantsClick = { lottery, campsite ->
                     selectedLottery = lottery
                     selectedCampsite = campsite
@@ -437,7 +455,7 @@ fun CampsiteApp() {
                 user = signedInCamper,
                 campsiteRepository = campsiteRepository,
                 campsitesWithoutLotteries = ownerCampsitesWithoutLottery.filterNotNull() as MutableList<OwnerCampsite>,
-                //lotteryRepository = lotteryRepository,
+                lotteryRepository = lotteryRepository,
                 //onRegisterLottery = { navController.openPage(page, OWNER_REGISTER_LOTTERY) },
                 onSelect = { campsite ->
                     // Remember which campsite the owner selected.
@@ -492,6 +510,67 @@ fun CampsiteApp() {
             } else {
                 // No campsite selected; return to the previous screen.
                 navController.closePage(page)
+            }
+        }
+
+        composable(OWNER_UPDATE_LOTTERY) { page ->
+
+            val campsite = selectedCampsite
+            val lottery = selectedLottery
+
+            if (campsite != null && lottery != null) {
+
+                if (!editingAvailability) {
+
+                    OwnerAddLotteryScreen(
+                        campsite = campsite,
+                        lotteryRepository = lotteryRepository,
+                        repository = lotteryDetailsRepository,
+                        existingLottery = lottery,
+
+                        /*
+                        onContinueToAvailability = {
+                            editingAvailability = true
+                        },
+                        */
+                        onSaved = {
+                            editingAvailability = false
+                            navController.openPage(page, OWNER_LOTTERIES)
+                        },
+
+                        onCancel = {
+                            editingAvailability = false
+                            navController.openPage(page, OWNER_LOTTERIES)
+                        }
+                    )
+
+                } else {
+
+                    OwnerAvailabilityScreen(
+                        campsite = campsite,
+                        repository = availabilityRepository,
+                        isUpdate = true,
+
+                        onConfirmed = {
+                            editingAvailability = false
+                            // Show the final Lottery Details screen.
+                            // See note below about preserving the edited values.
+                        },
+
+                        onCancel = {
+                            navController.openPage(page, OWNER_LOTTERIES)
+                            //this boolean is causing the OwnerAddLotteryScreen to pop up briefly,
+                            //but unsure about where to move it as the condition needs to get set
+                            // before the next time the calendar is shown
+                            editingAvailability = false
+                        }
+                    )
+                }
+
+            } else {
+                LaunchedEffect(Unit) {
+                    navController.closePage(page)
+                }
             }
         }
 

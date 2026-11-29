@@ -106,6 +106,23 @@ class LotteryRepository {
             .set(updatedLottery)
     }
 
+    fun otherUpdateLottery(
+    updatedLottery: Lottery,
+    onSuccess: () -> Unit = {},
+    onFailure: (Exception) -> Unit = {}
+    ) {
+        lotteriesRef.document(updatedLottery.campsiteID)
+            .set(updatedLottery)
+            .addOnSuccessListener {
+                println("Lottery successfully updated")
+                onSuccess()
+            }
+            .addOnFailureListener { exception ->
+                println("Error updating lottery: ${exception.message}")
+                onFailure(exception)
+            }
+    }
+
     /**
      * This function updates the waiting list or the list of winners.
      *
@@ -618,6 +635,31 @@ class LotteryRepository {
 
         }.await()
     }
+
+
+    suspend fun getLotteryByCampsiteIDSuspend(
+        campsiteID: String
+    ): Lottery? {
+        return try {
+            val document = lotteriesRef
+                .document(campsiteID)
+                .get()
+                .await()
+
+            if (document.exists()) {
+                document.toObject(Lottery::class.java)
+            } else {
+                null
+            }
+
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            println("Error retrieving lottery: ${e.message}")
+            null
+        }
+    }
+
 
 }
 

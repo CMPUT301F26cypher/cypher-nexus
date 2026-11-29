@@ -48,6 +48,7 @@ fun OwnerLotteriesListScreen(
     campsiteRepository: CampsiteRepository,
     lotteryRepository: LotteryRepository,
     onRegisterLottery: (List<Campsite>) -> Unit,
+    onUpdateClick: (Lottery, Campsite) -> Unit,
     onParticipantsClick: (Lottery, Campsite) -> Unit,
     onBack: () -> Unit
 ) {
@@ -193,6 +194,15 @@ fun OwnerLotteriesListScreen(
                             lotteryToDelete = lottery
                         }
                     },
+                    onUpdateClick = {
+                        lotteryRepository.getLotteryByCampsiteID(
+                            campsite.id
+                        ) { lottery ->
+                            if (lottery != null) {
+                                onUpdateClick(lottery, campsite)
+                            }
+                        }
+                    },
                     onParticipantsClick = {
                         lotteryRepository.getLotteryByCampsiteID(campsite.id) { lottery ->
                             if (lottery != null) {
@@ -274,6 +284,7 @@ fun LotteryListCards(
     name: String,
     location: String,
     onDeleteClick: () -> Unit,
+    onUpdateClick: () -> Unit,
     onParticipantsClick: () -> Unit
 ) {
     Card(
@@ -323,7 +334,7 @@ fun LotteryListCards(
                 LotteryListButtons(
                     text ="Update",
                     modifier = Modifier.weight(1f),
-                    onClick ={  }
+                    onClick ={ onUpdateClick() }
                 )
 
                 LotteryListButtons(
