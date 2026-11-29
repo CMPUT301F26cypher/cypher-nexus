@@ -168,7 +168,8 @@ class ReservationListRepository(
                 reservation = reservation,
                 campsiteName = campsite?.name ?: "Unknown campsite",
                 location = campsite?.location ?: "",
-                entrantName = entrantName(reservation.entrantID)
+                entrantName = entrantName(reservation.entrantID),
+                ownerID = campsite?.ownerId ?: ""
             )
             result.add(info)
         }

@@ -44,6 +44,7 @@ private enum class EntrantReservationPage { MENU, ACTIVE, PAST }
 fun EntrantReservationsListScreen(
     user: User?,
     onViewCampsite: (String) -> Unit,
+    onMessageOwner: (ReservationInfo) -> Unit, //Opens message screen
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
@@ -127,6 +128,9 @@ fun EntrantReservationsListScreen(
             ) { info ->
                 ReservationCard(info = info, showEntrantName = false) {
                     ReservationSmallButton("View Campsite") { onViewCampsite(info.reservation.campsiteID) }
+                    ReservationSmallButton("Message Owner") {
+                        onMessageOwner(info)
+                    }
                     ReservationSmallButton("Cancel Reservation") { toCancel = info }
                 }
             }

@@ -20,7 +20,8 @@ data class ReservationInfo(
     val reservation: Reservation,
     val campsiteName: String,
     val location: String,
-    val entrantName: String
+    val entrantName: String,
+    val ownerID: String,
 )
 
 /** Small rules that decide which list a reservation belongs in. */
