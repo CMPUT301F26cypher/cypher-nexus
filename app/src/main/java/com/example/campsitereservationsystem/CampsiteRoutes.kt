@@ -185,7 +185,7 @@ internal fun NavGraphBuilder.campsiteRoutes(
         val goBack = { navController.closePage(page) }
         var checkingCode by remember { mutableStateOf(false) }
 
-        QRCodeScannerScreen(
+        EntrantQRScanListScreen(
             // Handling scan results in the route while the scanner screen continues to own the camera interaction.
             onQRCodeScanned = scanned@{ code ->
                 // Ignoring a result that arrives after leaving the scanner or while another lookup is running.
