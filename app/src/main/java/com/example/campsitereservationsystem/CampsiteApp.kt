@@ -580,11 +580,12 @@ fun CampsiteApp() {
                         },
 
                         onCancel = {
+                            // Only leave the page. We do NOT set editingAvailability = false here:
+                            // changing it while this page is still on screen made the page redraw
+                            // as OwnerAddLotteryScreen for a moment before leaving.
+                            // It is safe to skip, because onUpdateClick (My Lotteries) sets it
+                            // back to true every time Update is pressed.
                             navController.openPage(page, OWNER_LOTTERIES)
-                            //this boolean is causing the OwnerAddLotteryScreen to pop up briefly,
-                            //but unsure about where to move it as the condition needs to get set
-                            // before the next time the calendar is shown
-                            editingAvailability = false
                         }
                     )
                 }
