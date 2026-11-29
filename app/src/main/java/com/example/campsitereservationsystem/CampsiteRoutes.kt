@@ -53,6 +53,8 @@ internal const val BROWSE_CAMPSITES_ROUTE = "browse_campsites"
 
 private const val ADD_CAMPSITE_ROUTE = "add_campsite"
 private const val EDIT_CAMPSITE_ROUTE = "edit_campsite"
+
+private const val OWNER_BOOKING_ROUTE = "owner_booking"
 private const val OWNER_DETAILS_ROUTE = "owner_details"
 private const val SHOW_QR_ROUTE = "show_qr"
 const val ENTRANT_DETAILS_ROUTE = "entrant_details"
@@ -73,6 +75,7 @@ internal fun NavGraphBuilder.campsiteRoutes(
     campsiteRepository: CampsiteRepository,
     campsiteController: com.example.campsitereservationsystem.OwnerCampsitesPath.CampsiteController,
     reservationRepository: ReservationRepository,
+    availabilityRepository: AvailabilityRepository,
     ownerId: String,
     ownerSites: MutableList<Campsite>,
     recentlyViewedIds: MutableList<String>,
@@ -106,7 +109,8 @@ internal fun NavGraphBuilder.campsiteRoutes(
             // Opening a blank form for Add and passing an ID for existing campsite actions.
             onAdd = { navController.openPage(page, ADD_CAMPSITE_ROUTE) },
             onView = { site -> navController.openPage(page, siteRoute(OWNER_DETAILS_ROUTE, site.id)) },
-            onEdit = { site -> navController.openPage(page, siteRoute(EDIT_CAMPSITE_ROUTE, site.id)) }
+            onEdit = { site -> navController.openPage(page, siteRoute(EDIT_CAMPSITE_ROUTE, site.id)) },
+            onBooking = { site -> navController.openPage(page, siteRoute(OWNER_BOOKING_ROUTE, site.id))}
         )
     }
 
@@ -121,6 +125,24 @@ internal fun NavGraphBuilder.campsiteRoutes(
         val goBack = { navController.closePage(page) }
         CampsitePage(page, campsiteRepository, knownOwnerSite(page), goBack) { site ->
             CampsiteFormPage(campsiteController, ownerId, ownerSites, site, goBack)
+        }
+    }
+
+    composable("$OWNER_BOOKING_ROUTE/{$CAMPSITE_ID}", arguments = campsiteArguments) { page ->
+        val goBack = {
+            navController.closePage(page)
+        }
+        CampsitePage(
+            page = page,
+            campsiteRepository = campsiteRepository,
+            knownSite = knownOwnerSite(page),
+            onBack = goBack
+        ) { site ->
+            OwnerViewBookingPage(
+                campsite = site,
+                repository = availabilityRepository,
+                onBack = goBack
+            )
         }
     }
 
@@ -412,7 +434,8 @@ private fun OwnerListPage(
     onBack: () -> Unit,
     onAdd: () -> Unit,
     onView: (Campsite) -> Unit,
-    onEdit: (Campsite) -> Unit
+    onEdit: (Campsite) -> Unit,
+    onBooking: (Campsite) -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -437,6 +460,7 @@ private fun OwnerListPage(
         onAddCampsite = onAdd,
         onEditCampsite = onEdit,
         onBack = onBack,
+        onBookingCampsite = onBooking,
         // Checking ownership before sending a delete request.
         onDeleteCampsite = delete@{ site ->
             if (site.ownerId != ownerId) {
@@ -616,6 +640,8 @@ private fun CampsitePage(
         content(site)
     }
 }
+
+
 
 // Encoding the ID so it stays one route segment even when a QR code contains punctuation.
 fun siteRoute(route: String, campsiteId: String) = "$route/${Uri.encode(campsiteId)}"

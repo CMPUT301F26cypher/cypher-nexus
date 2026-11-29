@@ -1,5 +1,6 @@
 package com.example.campsitereservationsystem
 
+import androidx.compose.animation.core.animateValueAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -69,6 +70,8 @@ private const val OWNER_CAMPSITES = "owner_campsites"
 //**********My Campsites buttons **********
 private const val OWNER_REGISTER_CAMPSITE = "owner_register_campsite"
 
+private const val OWNER_VIEW_BOOKING = "owner_view_booking"
+
 private const val OWNER_LOTTERIES = "owner_lotteries"
 //**********My Lotteries buttons **********
 private const val OWNER_PICK_LOTTERY = "owner_pick_lottery"
@@ -136,6 +139,10 @@ fun CampsiteApp() {
 
     var selectedLottery by remember {
         mutableStateOf<Lottery?>(null)
+    }
+
+    var bookingCampsite by remember {
+        mutableStateOf<Campsite?>(null)
     }
 
 
@@ -234,6 +241,7 @@ fun CampsiteApp() {
             campsiteRepository = campsiteRepository,
             campsiteController = campsiteController,
             reservationRepository = reservationRepository,
+            availabilityRepository = availabilityRepository,
             ownerId = signedInCamper?.id ?: deviceId,
             ownerSites = ownerSites,
             recentlyViewedIds = recentlyViewedIds,
