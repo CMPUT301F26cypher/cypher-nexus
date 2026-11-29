@@ -11,8 +11,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -38,6 +36,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.foundation.layout.FlowRow // Allows all buttons to fit on card
 
 // Colours taken from the storyboard frames.
 private val ReservationGreen = Color(0xFF819F5C)
@@ -121,7 +120,7 @@ fun ReservationSmallButton(text: String, onClick: () -> Unit) {
 fun ReservationCard(
     info: ReservationInfo,
     showEntrantName: Boolean,
-    buttons: @Composable RowScope.() -> Unit = {}
+    buttons: @Composable () -> Unit = {}
 ) {
     Card(
         shape = RoundedCornerShape(6.dp),
@@ -138,8 +137,12 @@ fun ReservationCard(
             }
             Text(text = info.location.ifBlank { "No location given" }, fontSize = 13.sp)
             Text(text = ReservationLists.bookedDates(info.reservation), fontSize = 13.sp)
-            Row(
+            Text(text = "Status ${info.reservation.status.name}",
+                fontSize = 13.sp
+            )
+            FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.padding(top = 8.dp)
             ) {
                 buttons()
