@@ -29,6 +29,7 @@ import com.example.campsitereservationsystem.OwnerCampsitesPath.CampsiteControll
 import com.example.campsitereservationsystem.OwnerCampsitesPath.CampsiteRepository
 import com.example.campsitereservationsystem.review.ReviewRepository
 import com.example.campsitereservationsystem.OwnerCampsitesPath.Campsite as OwnerCampsite
+import android.app.Activity
 
 private const val WELCOME = "welcome"
 private const val POLICY = "policy"
@@ -165,7 +166,7 @@ fun CampsiteApp() {
 
     // Keeping the same button destinations that the team wired up in MainActivity.
     // Starting at Welcome and registering the other screens on the same stack.
-    NavHost(navController = navController, startDestination = WELCOME) {
+    NavHost(navController = navController, startDestination = ACCOUNT) {
         composable(WELCOME) { page ->
             // Opening Welcome screen and its original four actions.
             // Keeping the original Welcome actions.
@@ -580,7 +581,13 @@ fun CampsiteApp() {
                 campsites = ownerSites,
                 repo = userRepository,
                 onUserChange = { signedInCamper = it },
-                onExit = { navController.closePage(page) },
+                onExit = {
+                    if (navController.previousBackStackEntry != null) {
+                        navController.closePage(page)
+                    } else {
+                        (context as? Activity)?.finish()
+                    }
+                },
 
                 onEntrantHome = {
                     navController.navigate(ENTRANT_SCREEN) {
