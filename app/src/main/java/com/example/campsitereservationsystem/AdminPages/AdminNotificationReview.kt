@@ -19,7 +19,9 @@ import com.example.campsitereservationsystem.NotificationRow
 @Composable
 fun AdminNotificationReview(
     userID: String,
+    showOnlyMessages: Boolean = false,
     onBack: () -> Unit
+
 ) {
     val notificationRepo = remember(userID) { NotificationRepository(userID) {} }
     val userRepo = remember { UserRepository() }
@@ -30,8 +32,13 @@ fun AdminNotificationReview(
     // Retrieve all notifications and users
     LaunchedEffect(notificationRepo) {
         notificationRepo.getAllNotifications {
-            notifications = it.sortedByDescending { notification ->
-                notification.timestamp }
+            notifications = if(showOnlyMessages){
+                it.filter{ notification -> notification.ownerMessage}
+            } else{
+                it
+            }
+            notifications = notifications.sortedByDescending {
+                it.timestamp }
         }
 
         userRepo.getAllUsers {
@@ -51,8 +58,8 @@ fun AdminNotificationReview(
             .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text("Review Notifications", fontSize = 30.sp)
-
+        Text( if (showOnlyMessages) "Review Messages"
+            else "Review Notifications", fontSize = 30.sp)
         Spacer(modifier = Modifier.height(25.dp))
 
         LazyColumn(

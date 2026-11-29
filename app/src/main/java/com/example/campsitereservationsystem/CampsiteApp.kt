@@ -572,7 +572,7 @@ fun CampsiteApp() {
                 onNotifications = {navController.openPage(page, ADMIN_NOTIFICATIONS)},
                 onProfiles = {navController.openPage(page, ADMIN_PROFILES)},
                 onCampsites = {navController.openPage(page, ADMIN_CAMPSITES)},
-                onMessages = {},
+                onMessages = {navController.openPage(page, ADMIN_MESSAGES)},
                 onInbox = {navController.openPage(page, INBOX)}
             )
         }
@@ -640,6 +640,14 @@ fun CampsiteApp() {
                 onRemoveReview = { r -> reviewRepository.deleteReview(r.id) },
                 onRemoveRating = { r -> reviewRepository.removeRating(r.id) },
                 onBack = { navController.closePage(page) }
+            )
+        }
+
+        composable(ADMIN_MESSAGES){page ->
+            AdminNotificationReview(
+                userID = currentUser.id,
+                showOnlyMessages = true,
+                onBack = {navController.closePage(page)}
             )
         }
 

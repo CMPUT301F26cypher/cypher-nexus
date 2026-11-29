@@ -59,7 +59,7 @@ fun MessageScreen(
                     receiverID = receiverID,
                     message = message.trim(),
                     timestamp = System.currentTimeMillis(),
-                    isOwnerMessage = isOwnerMessage
+                    ownerMessage = isOwnerMessage
                 )
                 notificationRepo.addNotification(notification)
                 onBack()

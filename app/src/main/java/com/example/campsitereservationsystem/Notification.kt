@@ -6,5 +6,5 @@ data class Notification(
     val message: String = "",
     val receiverID: String = "",
     val timestamp: Long = 0L,
-    val isOwnerMessage: Boolean = false // Keep track of Owner messages for admin log
+    val ownerMessage: Boolean = false // Keep track of Owner messages for admin log
 )
