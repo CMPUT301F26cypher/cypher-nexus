@@ -19,6 +19,13 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
+    packaging {
+        resources {
+            pickFirsts += "META-INF/LICENSE.md"
+            pickFirsts += "META-INF/NOTICE.md"
+            pickFirsts += "META-INF/LICENSE-notice.md"
+        }
+    }
 
     buildTypes {
         release {
@@ -37,6 +44,7 @@ android {
 }
 
 dependencies {
+    androidTestImplementation("io.mockk:mockk-android:1.14.6")
     testImplementation("org.mockito:mockito-core:5.20.0")
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
