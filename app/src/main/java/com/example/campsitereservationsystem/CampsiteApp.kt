@@ -53,6 +53,7 @@ private const val ADMIN_SCREEN = "admin_screen"
 //******************ENTRANT HOME SCREEN********************
 private const val ENTRANT_CAMPSITES = "entrant_campsites"
 
+private const val ENTRANT_VIEW_MAP = "entrant_view_map"
 private const val ENTRANT_LOTTERIES = "entrant_lotteries"
 
 private const val ENTRANT_BOOKING = "entrant_booking"
@@ -293,40 +294,6 @@ fun CampsiteApp() {
             )
         }
 
-        /*
-        // Browse campsites destination
-        composable(ENTRANT_CAMPSITES) { page ->
-
-            val goBack = { navController.closePage(page) }
-
-            EntrantCampsiteListScreen(
-                onBack = goBack,
-                onCampsiteSelected = { campsiteId ->
-
-                    // Avoid duplicate campsites
-                    recentlyViewedIds.remove(campsiteId)
-
-                    // Put the newest campsite first
-                    recentlyViewedIds.add(0, campsiteId)
-
-                    // Keep only the last 5 campsites
-                    if (recentlyViewedIds.size > 5) {
-                        recentlyViewedIds.removeAt(
-                            recentlyViewedIds.lastIndex
-                        )
-                    }
-
-                    // Navigate to campsite details
-                    navController.openPage(
-                        page,
-                        siteRoute(ENTRANT_DETAILS_ROUTE, campsiteId)
-                    )
-                },
-                recentlyViewedIds = recentlyViewedIds,
-                reviewRepository = reviewRepository
-            )
-        }
-        */
 
 
         // Joined Lotteries page

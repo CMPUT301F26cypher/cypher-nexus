@@ -47,6 +47,11 @@ import com.example.campsitereservationsystem.NotificationController
 import com.google.firebase.Firebase
 import com.google.firebase.firestore.firestore
 import kotlinx.coroutines.tasks.await
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import com.mapbox.geojson.Point
+import com.mapbox.maps.extension.compose.MapboxMap
+import com.mapbox.maps.extension.compose.animation.viewport.rememberMapViewportState
 
 /**
  * This screen lets the entrant see the campsite details,
@@ -66,6 +71,7 @@ fun EntrantCampsiteDetailsScreen(
     reviewRepository: ReviewRepository,
     onJoinWaitingList: () -> Unit,
     onWriteReview: () -> Unit,
+    onViewMap: () -> Unit,
     onBack: () -> Unit
 ) {
 
@@ -86,6 +92,7 @@ fun EntrantCampsiteDetailsScreen(
     var isLotteryLoading by remember(campsite.id) {
         mutableStateOf(true)
     }
+
 
     LaunchedEffect(campsite.id) {
         lotteryRepository.getLotteryByCampsiteID(campsite.id) { result ->
@@ -163,6 +170,10 @@ fun EntrantCampsiteDetailsScreen(
 
     var isLoading by remember(campsite.id) {
         mutableStateOf(true)
+    }
+
+    var hasGeolocation by remember(campsite.id) {
+        mutableStateOf(false)
     }
 
     var errorMessage by remember(campsite.id) {
@@ -263,7 +274,7 @@ fun EntrantCampsiteDetailsScreen(
                     Spacer(modifier = Modifier.height(8.dp))
 
                     val bytes = imageBytes
-                    if(bytes != null){
+                    if (bytes != null) {
                         AsyncImage(
                             model = bytes,
                             contentDescription = "Campsite Image",
@@ -271,7 +282,7 @@ fun EntrantCampsiteDetailsScreen(
                                 .fillMaxWidth()
                                 .height(200.dp),
                             contentScale = ContentScale.Crop
-                            )
+                        )
                         Spacer(modifier = Modifier.height(16.dp))
                     }
 
@@ -406,6 +417,51 @@ fun EntrantCampsiteDetailsScreen(
             HorizontalDivider()
 
             Spacer(modifier = Modifier.height(16.dp))
+
+            Text(
+                text = "Map View",
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+
+            if (campsite.longitude != null && campsite.latitude != null){
+                hasGeolocation = true
+            }
+            Button(
+                onClick = onViewMap,
+                enabled = hasGeolocation,
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = if (hasGeolocation) {
+                        green
+                    } else {
+                        green.copy(alpha = 0.5f)
+                    },
+                    contentColor = Color.Black,
+                    disabledContainerColor = green.copy(alpha = 0.5f),
+                    disabledContentColor = Color.Black
+                )
+            ){
+                Text(
+                    text = when {
+                        hasGeolocation -> "View Map"
+                        else -> "Map Unavalible"
+                    }
+                )
+            }
+
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            HorizontalDivider()
+
+            Spacer(modifier = Modifier.height(16.dp))
+
 
             // Here we show the reviews of the campsite
             Text(
@@ -676,4 +732,28 @@ suspend fun joinLottery(
     } catch (e: Exception) {
         println("Error retrieving campsite owner: ${e.message}")
     }
+}
+
+@Composable
+fun ViewMap(){
+    MapboxMap(
+        Modifier.fillMaxSize(),
+        mapViewportState = rememberMapViewportState {
+            setCameraOptions {
+                zoom(2.0)
+                center(Point.fromLngLat(-98.0, 39.5))
+                pitch(0.0)
+                bearing(0.0)
+            }
+        },
+        scaleBar = {
+            ScaleBar(Modifier.padding(top = 60.dp))
+        },
+        logo = {
+            Logo(Modifier.padding(bottom = 40.dp))
+        },
+        attribution = {
+            Attribution(Modifier.padding(bottom = 40.dp))
+        }
+    )
 }

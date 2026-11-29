@@ -51,6 +51,8 @@ internal const val TEMP_PICK_FOR_LOTTERY_ROUTE = "temp_pick_for_lottery"
 
 internal const val BROWSE_CAMPSITES_ROUTE = "browse_campsites"
 
+private const val ENTRANT_VIEW_MAP = "entrant_view_map"
+
 private const val ADD_CAMPSITE_ROUTE = "add_campsite"
 private const val EDIT_CAMPSITE_ROUTE = "edit_campsite"
 
@@ -313,10 +315,37 @@ internal fun NavGraphBuilder.campsiteRoutes(
                         siteRoute(WRITE_REVIEW_ROUTE, site.id)
                     )
                 },
+                onViewMap = {
+                    navController.openPage(
+                        page,
+                        siteRoute(ENTRANT_VIEW_MAP, site.id)
+                    )
+                },
                 onBack = goBack
             )
         }
     }
+
+    composable(
+        "$ENTRANT_VIEW_MAP/{$CAMPSITE_ID}",
+        arguments = campsiteArguments
+    ) { page ->
+        val goBack = {
+            navController.closePage(page)
+        }
+        CampsitePage(
+            page = page,
+            campsiteRepository = campsiteRepository,
+            knownSite = null,
+            onBack = goBack
+        ) { site ->
+            EntrantViewMapScreen(
+                campsite = site,
+                onBack = goBack
+            )
+        }
+    }
+
     // Browse campsites destination
     composable(BROWSE_CAMPSITES_ROUTE) { page ->
 
