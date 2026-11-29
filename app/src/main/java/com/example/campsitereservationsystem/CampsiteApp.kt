@@ -1,6 +1,5 @@
 package com.example.campsitereservationsystem
 
-import androidx.compose.animation.core.animateValueAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,7 +12,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -100,9 +98,10 @@ private const val ADMIN_CAMPSITES = "admin_campsites"
 private const val ADMIN_MESSAGES = "admin_messages"
 
 
-// INBOX ROUTE
+// GENERAL ROUTES
 private const val INBOX = "inbox"
 
+private const val MESSAGING_SCREEN = "message_screen"
 
 /** Connecting the team's existing screens with NavHost pattern.(In lab-7 format) */
 @Composable
@@ -182,6 +181,10 @@ fun CampsiteApp() {
     // Real-date availability for the owner Availability screen (Frames 22-23, 26, 28).
     val availabilityRepository = remember { AvailabilityRepository() }
 
+    // Variables for Entrant and Owner Messaging
+    var messageReceiverID by remember {mutableStateOf("")}
+    var messageReceiverName by remember {mutableStateOf("")}
+    var isOwnerMessage by remember {mutableStateOf(false)}
 
     // Keeping the same button destinations that the team wired up in MainActivity.
     // Starting at Welcome and registering the other screens on the same stack.
@@ -338,6 +341,12 @@ fun CampsiteApp() {
                 // Frame 63: reusing Juan's campsite details screen for "View Campsite".
                 onViewCampsite = { campsiteId ->
                     navController.openPage(page, siteRoute(ENTRANT_DETAILS_ROUTE, campsiteId))
+                },
+                onMessageOwner = { info ->
+                    messageReceiverID = info.ownerID
+                    messageReceiverName = "Campsite Owner"
+                    isOwnerMessage = false
+                    navController.openPage(page, MESSAGING_SCREEN)
                 },
                 onBack = {
                     navController.closePage(page)
@@ -505,6 +514,12 @@ fun CampsiteApp() {
         composable(OWNER_RESERVATIONS) { page ->
             OwnerReservationsListScreen(
                 user = signedInCamper,
+                onMessageEntrant = { info ->
+                    messageReceiverID = info.reservation.entrantID
+                    messageReceiverName = info.entrantName
+                    isOwnerMessage = true
+                    navController.openPage(page, MESSAGING_SCREEN)
+                },
                 onBack = {
                     navController.closePage(page)
                 }
@@ -520,6 +535,36 @@ fun CampsiteApp() {
             )
         }
 
+        //Messaging Screen
+        composable(MESSAGING_SCREEN){ page ->
+            val user = signedInCamper
+
+            if (user != null && messageReceiverID.isNotBlank()){
+                MessageScreen(
+                    senderID = user.id,
+                    receiverID = messageReceiverID,
+                    receiverName = messageReceiverName,
+                    isOwnerMessage = isOwnerMessage,
+                    onBack = {
+                        navController.closePage(page)
+                    }
+                )
+            } else {
+                LaunchedEffect(Unit){
+                    navController.closePage(page)
+                }
+            }
+        }
+
+        composable(INBOX){page ->
+            InboxScreen(
+                userID = currentUser.id,
+                onBack = {
+                    navController.closePage(page)
+                }
+            )
+        }
+
         //*****************************ADMIN_SCREEN AND SUBSEQUENT PAGES************************
         composable("admin_screen") { page ->
             AdminHomeScreen(
@@ -527,7 +572,7 @@ fun CampsiteApp() {
                 onNotifications = {navController.openPage(page, ADMIN_NOTIFICATIONS)},
                 onProfiles = {navController.openPage(page, ADMIN_PROFILES)},
                 onCampsites = {navController.openPage(page, ADMIN_CAMPSITES)},
-                onMessages = {},
+                onMessages = {navController.openPage(page, ADMIN_MESSAGES)},
                 onInbox = {navController.openPage(page, INBOX)}
             )
         }
@@ -551,7 +596,6 @@ fun CampsiteApp() {
 
         composable(ADMIN_PROFILES){ page ->
             AdminProfileReview(
-                currentUserId = currentUser.id,
                 onViewProfile = { user ->
                     selectedUser = user
                     navController.openPage(page, ADMIN_PROFILE_DETAILS)
@@ -596,6 +640,14 @@ fun CampsiteApp() {
                 onRemoveReview = { r -> reviewRepository.deleteReview(r.id) },
                 onRemoveRating = { r -> reviewRepository.removeRating(r.id) },
                 onBack = { navController.closePage(page) }
+            )
+        }
+
+        composable(ADMIN_MESSAGES){page ->
+            AdminNotificationReview(
+                userID = currentUser.id,
+                showOnlyMessages = true,
+                onBack = {navController.closePage(page)}
             )
         }
 

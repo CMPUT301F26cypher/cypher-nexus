@@ -41,6 +41,7 @@ private enum class OwnerReservationPage { MENU, ACTIVE, PAST, CANCELLED }
 @Composable
 fun OwnerReservationsListScreen(
     user: User?,
+    onMessageEntrant: (ReservationInfo) -> Unit,
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
@@ -126,6 +127,10 @@ fun OwnerReservationsListScreen(
             ) { info ->
                 ReservationCard(info = info, showEntrantName = true) {
                     ReservationSmallButton("Reject") { toReject = info }
+
+                    ReservationSmallButton("Message Entrant"){
+                        onMessageEntrant(info)
+                    }
                 }
             }
         }
