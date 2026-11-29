@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import com.example.campsitereservationsystem.reusableButtons.InboxButton
+import com.example.campsitereservationsystem.reusableButtons.SignOutButton
 
 /*
 
@@ -35,7 +36,8 @@ fun OwnerHomeScreen(
     onMyLotteries: () -> Unit,
     onOwnerReservations: () -> Unit,
     onOwnerNotifications: () -> Unit,
-    onInbox: () -> Unit
+    onInbox: () -> Unit,
+    onSignOut: () -> Unit
 ) {
     //OWNER SCREEN VARIABLE
     var showCampsites by remember { mutableStateOf(false) }
@@ -74,12 +76,18 @@ fun OwnerHomeScreen(
                 onOwnerNotifications()
             }
         }
+        SignOutButton(
+            onClick = onSignOut,
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .padding(16.dp)
+        )
+
         InboxButton(
             onClick = onInbox,
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .padding(16.dp)
-
         )
     }
 }
