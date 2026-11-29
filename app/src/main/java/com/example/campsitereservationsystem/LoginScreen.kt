@@ -24,6 +24,8 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.ui.graphics.Color
 
 /*
     LoginScreen.kt
@@ -43,6 +45,15 @@ fun LoginScreen(
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var showPassword by remember { mutableStateOf(false) }
+
+    val buttonColors = ButtonDefaults.buttonColors(
+        containerColor = Color(0xFF819F5C),
+        contentColor = Color.Black
+    )
+
+    val textButtonColors = ButtonDefaults.textButtonColors(
+        contentColor = Color.Black
+    )
 
     Column(
         modifier = Modifier.fillMaxSize().padding(24.dp),
@@ -66,7 +77,10 @@ fun LoginScreen(
                 if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
             trailingIcon = {
-                TextButton(onClick = { showPassword = !showPassword }) {
+                TextButton(
+                    onClick = { showPassword = !showPassword },
+                    colors = textButtonColors
+                ) {
                     Text(if (showPassword) "Hide" else "Show")
                 }
             },
@@ -82,18 +96,23 @@ fun LoginScreen(
         Button(
             onClick = { onLogin(email.trim(), password) },
             enabled = email.isNotBlank() && password.isNotBlank(),
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
+            colors = buttonColors
         ) {
             Text("Login")
         }
         Spacer(Modifier.height(12.dp))
         Button(
             onClick = onDeviceLogin,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
+            colors = buttonColors
         ) {
             Text("Login with Device ID")
         }
-        TextButton(onClick = onCreateAccount) {
+        TextButton(
+            onClick = onCreateAccount,
+            colors = textButtonColors
+        ) {
             Text("Create Account")
         }
     }
