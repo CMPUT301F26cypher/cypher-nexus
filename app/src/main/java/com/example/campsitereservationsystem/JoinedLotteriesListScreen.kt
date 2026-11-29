@@ -27,6 +27,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 
 private val JoinedLotteryGreen = Color(0xFF819F5C)
 
@@ -63,6 +64,17 @@ fun JoinedLotteriesListScreen(
 
     var refreshCount by remember {
         mutableStateOf(0)
+    }
+
+    // Keep track of which lottery the entrant wants to leave
+    var lotteryToLeave by remember {
+        mutableStateOf<Lottery?>(null)
+    }
+
+    val coroutineScope = rememberCoroutineScope()
+
+    var leaveErrorMessage by remember {
+        mutableStateOf("")
     }
 
     // We get the lotteries using the ID of the current user
@@ -196,11 +208,13 @@ fun JoinedLotteriesListScreen(
                         }
 
                         items(joinedLotteries) { lottery ->
-
                             JoinedLotteryCard(
                                 lottery = lottery,
                                 userID = user?.id.orEmpty(),
-                                onViewCampsite = onViewCampsite
+                                onViewCampsite = onViewCampsite,
+                                onLeaveClick = { selectedLottery ->
+                                    lotteryToLeave = selectedLottery
+                                }
                             )
                         }
                     }
@@ -208,6 +222,66 @@ fun JoinedLotteriesListScreen(
             }
         }
 
+        // Display the leave confirmation dialog
+        // Display the leave confirmation dialog
+        lotteryToLeave?.let { lottery ->
+
+            LeaveLottery(
+                lottery = lottery,
+                user = user,
+
+                onDismiss = {
+                    lotteryToLeave = null
+                    leaveErrorMessage = ""
+                },
+
+                onLeaveLottery = { selectedLottery ->
+
+                    if (user != null) {
+
+                        coroutineScope.launch {
+
+                            try {
+
+                                // Remove the entrant from Firebase
+                                val success = lotteryRepository.leaveWaitingList(
+                                    selectedLottery.campsiteID,
+                                    user.id
+                                )
+
+                                if (success) {
+
+                                    // Remove the lottery from the displayed list
+                                    joinedLotteries = joinedLotteries.filterNot {
+                                        it.campsiteID == selectedLottery.campsiteID
+                                    }
+
+                                    // Close the confirmation dialog
+                                    lotteryToLeave = null
+                                    leaveErrorMessage = ""
+
+                                } else {
+
+                                    leaveErrorMessage =
+                                        "Unable to leave this lottery. " +
+                                                "You may no longer be registered or " +
+                                                "the lottery may have started."
+                                }
+
+                            } catch (error: Exception) {
+
+                                leaveErrorMessage =
+                                    "Something went wrong while leaving the lottery."
+
+                                println(
+                                    "Failed to leave lottery: ${error.message}"
+                                )
+                            }
+                        }
+                    }
+                }
+            )
+        }
         Spacer(modifier = Modifier.height(12.dp))
 
         // We keep the Back button at the bottom left
@@ -231,8 +305,9 @@ fun JoinedLotteriesListScreen(
 private fun JoinedLotteryCard(
     lottery: Lottery,
     userID: String,
-    onViewCampsite: (String) -> Unit
-) {
+    onViewCampsite: (String) -> Unit,
+    onLeaveClick: (Lottery) -> Unit
+){
 
     val campsite = lottery.campsite
 
@@ -308,20 +383,105 @@ private fun JoinedLotteryCard(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // We use the existing campsite details screen
-            Button(
-                onClick = {
-                    onViewCampsite(lottery.campsiteID)
-                },
-                enabled = lottery.campsiteID.isNotBlank(),
-                modifier = Modifier.align(Alignment.End),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = JoinedLotteryGreen,
-                    contentColor = Color.Black
-                )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Center,
+                //horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text("View Campsite")
+
+
+                // We use the existing campsite details screen
+                Button(
+                    onClick = {
+                        onViewCampsite(lottery.campsiteID)
+                    },
+                    enabled = lottery.campsiteID.isNotBlank(),
+                    //modifier = Modifier.align(Alignment.End),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = JoinedLotteryGreen,
+                        contentColor = Color.Black
+                    )
+                ) {
+                    Text("View Campsite")
+                }
+
+                Spacer(modifier = Modifier.width(12.dp))
+
+                Button(
+                    onClick = {
+                        onLeaveClick(lottery)
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = JoinedLotteryGreen,
+                        contentColor = Color.Black
+                    )
+                ) {
+                    Text("Leave Lottery")
+                }
             }
         }
     }
 }
+@Composable
+fun LeaveLottery(
+    lottery: Lottery,
+    user: User?,
+    onDismiss: () -> Unit,
+    onLeaveLottery: (Lottery) -> Unit,
+    errorMessage: String = ""
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+
+        containerColor = Color.White,
+        titleContentColor = Color.Black,
+        textContentColor = Color.Black,
+
+        title = {
+            Text("Leave Lottery?")
+        },
+
+        text = {
+            Column {
+                Text(
+                    "Are you sure you want to leave this lottery?"
+                )
+
+                if (errorMessage.isNotEmpty()) {
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Text(
+                        text = errorMessage,
+                        color = Color(0xFFB3261E)
+                    )
+                }
+            }
+        },
+
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    onLeaveLottery(lottery)
+                },
+                colors = ButtonDefaults.textButtonColors(
+                    contentColor = Color(0xFFB3261E)
+                )
+            ) {
+                Text("Leave")
+            }
+        },
+
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                colors = ButtonDefaults.textButtonColors(
+                    contentColor = Color(0xFF819F5C)
+                )
+            ) {
+                Text("Cancel")
+            }
+        }
+    )
+}
+
