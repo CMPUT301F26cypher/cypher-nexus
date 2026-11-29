@@ -13,6 +13,7 @@
 // US 01.01.05 - View campsite details as an entrant.
 package com.example.campsitereservationsystem.EntrantPath
 
+import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -41,6 +42,11 @@ import kotlin.math.roundToInt
 import coil3.compose.AsyncImage
 import com.example.campsitereservationsystem.ImageRepository
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import com.example.campsitereservationsystem.NotificationController
+import com.google.firebase.Firebase
+import com.google.firebase.firestore.firestore
+import kotlinx.coroutines.tasks.await
 
 /**
  * This screen lets the entrant see the campsite details,
@@ -64,6 +70,8 @@ fun EntrantCampsiteDetailsScreen(
 ) {
 
     BackHandler(onBack = onBack)
+
+    val context = LocalContext.current
 
     val green = Color(0xFF819F5C)
     val darkGreen = Color(0xFF587437)
@@ -90,7 +98,13 @@ fun EntrantCampsiteDetailsScreen(
     var isLotteryActive = false
     var isLotteryClosed = false
     var isLotteryFull = false
-    var isLotteryCompleted = false
+
+    var isAlreadyJoined by remember(campsite.id, user.id) {
+        mutableStateOf(false)
+    }
+    var isCheckingWaitingList by remember(campsite.id, user.id) {
+        mutableStateOf(true)
+    }
 
     lottery?.let {
         if (it.status == "OPEN") {
@@ -107,6 +121,32 @@ fun EntrantCampsiteDetailsScreen(
         }
 
              */
+    }
+
+    LaunchedEffect(campsite.id, user.id, lottery?.campsiteID) {
+        val currentLottery = lottery
+
+        if (currentLottery == null) {
+            isCheckingWaitingList = true
+            return@LaunchedEffect
+        }
+
+        isCheckingWaitingList = true
+
+        lotteryRepository.getWaitingList(
+            campsiteID = campsite.id,
+            onResult = { waitingList ->
+
+                isAlreadyJoined = waitingList.any {
+                    it.id == user.id
+                }
+
+                isCheckingWaitingList = false
+            },
+            onError = {
+                isCheckingWaitingList = false
+            }
+        )
     }
 
     val scope = rememberCoroutineScope()
@@ -286,7 +326,9 @@ fun EntrantCampsiteDetailsScreen(
             Spacer(modifier = Modifier.height(12.dp))
 
             Text(
-                text = if (isLotteryActive) {
+                text = if (isAlreadyJoined) {
+                    "Already Joined"
+                } else if (isLotteryActive) {
                     "Lottery Active"
                 } else if (isLotteryClosed) {
                     "Lottery Registration has not started yet"
@@ -311,47 +353,53 @@ fun EntrantCampsiteDetailsScreen(
             Button(
                 onClick = {
                     lottery?.let { currentLottery ->
-                        joinLottery(
-                            newEntrant = user,
-                            campsite = campsite,
-                            lottery = currentLottery,
-                            isLotteryActive = isLotteryActive,
-                            lotteryRepository = lotteryRepository,
-                            scope = scope
-                        )
+                        scope.launch {
+                            joinLottery(
+                                newEntrant = user,
+                                campsite = campsite,
+                                lottery = currentLottery,
+                                isLotteryActive = isLotteryActive,
+                                lotteryRepository = lotteryRepository,
+                                scope = scope,
+                                context = context
+                            )
+
+                            // Refresh waiting list after attempting to join
+                            lotteryRepository.getWaitingList(
+                                campsiteID = campsite.id,
+                                onResult = { waitingList ->
+                                    isAlreadyJoined = waitingList.any {
+                                        it.id == user.id
+                                    }
+                                }
+                            )
+                        }
                     }
                 },
-                enabled = isLotteryActive && lottery != null,
+                enabled = isLotteryActive &&
+                        lottery != null &&
+                        !isAlreadyJoined &&
+                        !isCheckingWaitingList,
                 modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = green,
-                    contentColor = Color.Black
+                    containerColor = if (isLotteryActive && !isAlreadyJoined) {
+                        green
+                    } else {
+                        green.copy(alpha = 0.5f)
+                    },
+                    contentColor = Color.Black,
+                    disabledContainerColor = green.copy(alpha = 0.5f),
+                    disabledContentColor = Color.Black
                 )
             ) {
                 Text(
-                    text = if (isLotteryActive) {
-                        "Join Waiting List"
-                    } else {
-                        "Lottery Inactive"
+                    text = when {
+                        isAlreadyJoined -> "Already Joined"
+                        isLotteryActive -> "Join Waiting List"
+                        else -> "Lottery Inactive"
                     }
                 )
             }
-
-            /*
-            // If the lottery is inactive, we let the entrant know
-            if (!isLotteryActive) {
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                Text(
-                    text = "This lottery is currently unavailable.",
-                    modifier = Modifier.align(
-                        Alignment.CenterHorizontally
-                    )
-                )
-            }
-
-             */
 
             Spacer(modifier = Modifier.height(24.dp))
 
@@ -519,66 +567,113 @@ fun EntrantCampsiteDetailsScreen(
 
 
 
-fun joinLottery(
+suspend fun joinLottery(
     newEntrant: User,
     campsite: Campsite,
     lottery: Lottery,
     isLotteryActive: Boolean,
     lotteryRepository: LotteryRepository,
-    scope: CoroutineScope
+    scope: CoroutineScope,
+    context: Context
 ) {
     if (!isLotteryActive) return
 
-    lotteryRepository.getWaitingList(
-        campsiteID = campsite.id,
-        onResult = { waitingList ->
+    val db = Firebase.firestore
 
-            // Check if the entrant has already joined
-            if (waitingList.any { it.id == newEntrant.id }) {
-                println("User is already on the waiting list")
-                return@getWaitingList
-            }
+    try {
+        // Retrieve the campsite owner from Firebase
+        val ownerSnapshot = db.collection("users")
+            .document(campsite.ownerId)
+            .get()
+            .await()
 
-            // Add the entrant to the waiting list
-            val updatedWaitingList = waitingList + newEntrant
+        if (!ownerSnapshot.exists()) {
+            println("Could not find campsite owner")
+            return
+        }
 
-            scope.launch {
-                try {
-                    // First, update the waiting list in Firebase
-                    lotteryRepository.updateList(
-                        lottery,
-                        updatedWaitingList,
-                        "waitingList"
-                    )
+        // Convert the Firestore document into a User
+        val owner = User(
+            id = ownerSnapshot.id,
+            name = ownerSnapshot.getString("name") ?: "",
+            email = ownerSnapshot.getString("email") ?: "",
+            phone = ownerSnapshot.getString("phone") ?: "",
+            roles = emptyList(),
+            notificationsEnabled =
+                ownerSnapshot.getBoolean("notificationsEnabled") ?: true,
+            deviceId = ownerSnapshot.getString("deviceId") ?: ""
+        )
 
-                    println("Waiting list successfully updated")
+        // Create notification controller as the campsite owner
+        val notificationController =
+            NotificationController(owner, context)
 
-                    // Check capacity using the updated waiting list
-                    if (
-                        lottery.status == "OPEN" &&
-                        lottery.capacity > 0 &&
-                        updatedWaitingList.size >= lottery.capacity
-                    ) {
-                        // Update the status in Firebase
-                        lotteryRepository.updateStatus(
+        // Retrieve the current waiting list
+        lotteryRepository.getWaitingList(
+            campsiteID = campsite.id,
+
+            onResult = { waitingList ->
+
+                // Check whether the entrant has already joined
+                if (waitingList.any { it.id == newEntrant.id }) {
+                    println("User is already on the waiting list")
+                    notificationController.stopNotifications()
+                    return@getWaitingList
+                }
+
+                // Add entrant to waiting list
+                val updatedWaitingList = waitingList + newEntrant
+
+                scope.launch {
+                    try {
+                        // Update Firebase waiting list
+                        lotteryRepository.updateList(
                             lottery,
-                            "FULL"
+                            updatedWaitingList,
+                            "waitingList"
                         )
 
-                        println("Lottery status successfully changed to FULL")
-                    } else {
-                        println("Lottery has not reached capacity")
+                        println("Waiting list successfully updated")
+
+                        // Notify entrant that they have joined
+                        notificationController.sendNotification(
+                            receiverID = newEntrant.id,
+                            message = "Thank you for joining the waiting list for " +
+                                    "${campsite.name}."
+                        )
+
+                        println("Notification successfully sent")
+
+                        // Check lottery capacity
+                        if (
+                            lottery.status == "OPEN" &&
+                            lottery.capacity > 0 &&
+                            updatedWaitingList.size >= lottery.capacity
+                        ) {
+                            lotteryRepository.updateStatus(
+                                lottery,
+                                "FULL"
+                            )
+
+                            println("Lottery status changed to FULL")
+                        }
+
+                        notificationController.stopNotifications()
+
+                    } catch (e: Exception) {
+                        println("Error joining lottery: ${e.message}")
+                        notificationController.stopNotifications()
                     }
-
-                    println("Successfully joined waiting list")
-
-                } catch (e: Exception) {
-                    println("Error joining lottery: ${e.message}")
                 }
+            },
+
+            onError = {
+                println("Could not retrieve waiting list")
+                notificationController.stopNotifications()
             }
-        },
-        onError = {
-            println("Could not retrieve waiting list")
-        }
-    )
+        )
+
+    } catch (e: Exception) {
+        println("Error retrieving campsite owner: ${e.message}")
+    }
 }
