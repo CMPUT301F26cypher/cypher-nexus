@@ -192,6 +192,26 @@ fun CampsiteApp() {
     var messageReceiverName by remember {mutableStateOf("")}
     var isOwnerMessage by remember {mutableStateOf(false)}
 
+    fun signOut() {
+        userRepository.logout(currentUser)
+        signedInCamper = null
+
+        // Clear information remembered for the previous session.
+        recentlyViewedIds.clear()
+        ownerSites.clear()
+        ownerCampsitesWithoutLottery.clear()
+        selectedCampsite = null
+        selectedUser = null
+
+        navController.navigate(ACCOUNT) {
+            // Remove previous screens so Back cannot reopen them.
+            popUpTo(navController.graph.id) {
+                inclusive = false
+            }
+            launchSingleTop = true
+        }
+    }
+
     // Keeping the same button destinations that the team wired up in MainActivity.
     // Starting at Welcome and registering the other screens on the same stack.
     NavHost(navController = navController, startDestination = ACCOUNT) {
@@ -268,7 +288,8 @@ fun CampsiteApp() {
                 onEntrantReservations = { navController.openPage(page, ENTRANT_RESERVATIONS) },
                 onQRScan = { navController.openPage(page, SCAN_CAMPSITE_ROUTE) },
                 onEntrantProfile = { navController.openPage(page, ENTRANT_PROFILE) },
-                onInbox = {navController.openPage(page, INBOX)}
+                onInbox = {navController.openPage(page, INBOX)},
+                onSignOut = { signOut() }
             )
         }
 
@@ -377,7 +398,8 @@ fun CampsiteApp() {
                 onMyLotteries = { navController.openPage(page, OWNER_LOTTERIES) },
                 onOwnerReservations = { navController.openPage(page, OWNER_RESERVATIONS) },
                 onOwnerNotifications = { navController.openPage(page, OWNER_NOTIFICATIONS) },
-                onInbox = {navController.openPage(page, INBOX)}
+                onInbox = {navController.openPage(page, INBOX)},
+                onSignOut = { signOut() }
             )
         }
 
