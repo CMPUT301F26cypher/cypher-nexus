@@ -35,7 +35,8 @@ class ReviewRepository(
     }
 
     // Get all reviews for a campsite
-    //suspend fun means that
+    //suspend fun means "analogy of restaurant: basically you can order a burger, without having to wait there
+    //without doing anything, you can still go to other tables..."
     suspend fun getReviewsByCampsite(
         campsiteId: String
     ): List<Review> {
