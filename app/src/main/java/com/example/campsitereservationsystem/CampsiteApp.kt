@@ -519,7 +519,7 @@ fun CampsiteApp() {
                             //this boolean is causing the OwnerAddLotteryScreen to pop up briefly,
                             //but unsure about where to move it as the condition needs to get set
                             // before the next time the calendar is shown
-                            editingAvailability = false
+                            //editingAvailability = false
                         }
                     )
                 }
