@@ -165,6 +165,10 @@ fun EntrantCampsiteDetailsScreen(
         mutableStateOf(true)
     }
 
+    var hasGeolocation by remember(campsite.id) {
+        mutableStateOf(false)
+    }
+
     var errorMessage by remember(campsite.id) {
         mutableStateOf<String?>(null)
     }
@@ -263,7 +267,7 @@ fun EntrantCampsiteDetailsScreen(
                     Spacer(modifier = Modifier.height(8.dp))
 
                     val bytes = imageBytes
-                    if(bytes != null){
+                    if (bytes != null) {
                         AsyncImage(
                             model = bytes,
                             contentDescription = "Campsite Image",
@@ -271,7 +275,7 @@ fun EntrantCampsiteDetailsScreen(
                                 .fillMaxWidth()
                                 .height(200.dp),
                             contentScale = ContentScale.Crop
-                            )
+                        )
                         Spacer(modifier = Modifier.height(16.dp))
                     }
 
@@ -406,6 +410,51 @@ fun EntrantCampsiteDetailsScreen(
             HorizontalDivider()
 
             Spacer(modifier = Modifier.height(16.dp))
+
+            Text(
+                text = "Map View",
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+
+            if (campsite.longitude != null && campsite.latitude != null){
+                hasGeolocation = true
+            }
+            Button(
+                onClick = {null},
+                enabled = hasGeolocation,
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = if (hasGeolocation) {
+                        green
+                    } else {
+                        green.copy(alpha = 0.5f)
+                    },
+                    contentColor = Color.Black,
+                    disabledContainerColor = green.copy(alpha = 0.5f),
+                    disabledContentColor = Color.Black
+                )
+            ){
+                Text(
+                    text = when {
+                        hasGeolocation -> "View Map"
+                        else -> "Map Unavalible"
+                    }
+                )
+            }
+
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            HorizontalDivider()
+
+            Spacer(modifier = Modifier.height(16.dp))
+
 
             // Here we show the reviews of the campsite
             Text(
