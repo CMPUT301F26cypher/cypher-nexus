@@ -248,7 +248,7 @@ fun CampsiteApp() {
                 onJoinedLotteries = { navController.openPage(page, ENTRANT_LOTTERIES) },
                 onBooking = { navController.openPage(page, ENTRANT_BOOKING) },
                 onEntrantReservations = { navController.openPage(page, ENTRANT_RESERVATIONS) },
-                onQRScan = { navController.openPage(page, ENTRANT_QRSCAN) },
+                onQRScan = { navController.openPage(page, SCAN_CAMPSITE_ROUTE) },
                 onEntrantProfile = { navController.openPage(page, ENTRANT_PROFILE) },
                 onInbox = {navController.openPage(page, INBOX)}
             )
@@ -336,14 +336,6 @@ fun CampsiteApp() {
             )
         }
 
-        //QR scan page
-        composable(ENTRANT_QRSCAN) { page ->
-            EntrantQRScanListScreen(
-                onBack = {
-                    navController.closePage(page)
-                }
-            )
-        }
 
         //Entrant Profile page
         composable(ENTRANT_PROFILE) { page ->
