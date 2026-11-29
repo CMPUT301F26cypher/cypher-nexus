@@ -72,27 +72,67 @@ fun OwnerAddLotteryScreen(
     campsite: Campsite,
     lotteryRepository: LotteryRepository,
     repository: LotteryDetailsRepository,
+    existingLottery: Lottery? = null,
     onSaved: () -> Unit,
     onCancel: () -> Unit
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
 
-    // What the owner has typed so far. Each box updates one field of one period.
-    var registration by remember { mutableStateOf(LotteryPeriod()) }
-    var booking by remember { mutableStateOf(LotteryPeriod()) }
-    var numWinners by remember { mutableStateOf("0") }
-    var capacity by remember { mutableStateOf("0") }
+    var registration by remember(existingLottery) {
+        mutableStateOf(
+            LotteryPeriod.from(
+                existingLottery?.registrationStartTimestamp
+                    ?.toDate()
+                    ?.toInstant()
+                    ?.atZone(java.time.ZoneId.systemDefault())
+                    ?.toLocalDateTime(),
+
+                existingLottery?.registrationEndTimestamp
+                    ?.toDate()
+                    ?.toInstant()
+                    ?.atZone(java.time.ZoneId.systemDefault())
+                    ?.toLocalDateTime()
+            )
+        )
+    }
+
+    var booking by remember(existingLottery) {
+        mutableStateOf(
+            LotteryPeriod.from(
+                existingLottery?.bookingStartTimestamp
+                    ?.toDate()
+                    ?.toInstant()
+                    ?.atZone(java.time.ZoneId.systemDefault())
+                    ?.toLocalDateTime(),
+
+                existingLottery?.bookingEndTimestamp
+                    ?.toDate()
+                    ?.toInstant()
+                    ?.atZone(java.time.ZoneId.systemDefault())
+                    ?.toLocalDateTime()
+            )
+        )
+    }
+
+    var numWinners by remember {
+        mutableStateOf(existingLottery?.numWinners?.toString() ?: "0")
+    }
+
+    var capacity by remember {
+        mutableStateOf(existingLottery?.capacity?.toString() ?: "0")
+    }
 
     // True while the saved lottery is being loaded from Firestore.
-    var loading by remember { mutableStateOf(true) }
+    var loading by remember { mutableStateOf(false) }
     // True when this campsite already had a lottery, so we are updating it (US 02.04.06).
-    var isUpdate by remember { mutableStateOf(false) }
+    val isUpdate = existingLottery != null
 
     // When this is not empty, the Frame 25 error popup is shown with this message.
     var errorMessage by remember { mutableStateOf("") }
     var saving by remember { mutableStateOf(false) }
 
+    /*
     // Checking the form, then saving it.
     fun saveLottery() {
 
@@ -124,7 +164,31 @@ fun OwnerAddLotteryScreen(
 
         if (registrationStart != null && registrationEnd != null) {
 
-            lotteryRepository.addLottery(newLottery) {
+
+            if (existingLottery != null) {
+
+                // Update the existing lottery.
+                lotteryRepository.otherUpdateLottery(
+                    existingLottery.copy(
+                        numWinners = newLottery.numWinners,
+                        capacity = newLottery.capacity,
+                        registrationStartTimestamp = newLottery.registrationStartTimestamp,
+                        registrationEndTimestamp = newLottery.registrationEndTimestamp,
+                        bookingStartTimestamp = newLottery.bookingStartTimestamp,
+                        bookingEndTimestamp = newLottery.bookingEndTimestamp
+                    )
+                ) {
+                    onSaved()
+                }
+
+            } else {
+
+                // Register a completely new lottery.
+                lotteryRepository.addLottery(newLottery) {
+                    // Schedule workers as you already do.
+                    onSaved()
+                }
+            } {
 
                 // Schedule worker to OPEN the lottery
                 lotteryRepository.scheduleLotteryStartWorker(
@@ -142,6 +206,108 @@ fun OwnerAddLotteryScreen(
             }
         }
         onSaved()
+    }
+    */
+    fun saveLottery() {
+
+        //makes a LotteryDetails object so its "problems" can be checked
+        val details = LotteryDetails(
+            registration = registration,
+            booking = booking
+        )
+
+        val problem = details.problem(LocalDateTime.now(), isUpdate)
+
+        if (problem.isNotEmpty()) {
+            errorMessage = problem
+            return
+        }
+
+        val registrationStart = registration.startTimestamp()
+        val registrationEnd = registration.endTimestamp()
+
+        if (registrationStart == null || registrationEnd == null) {
+            errorMessage = "Please enter valid registration dates."
+            return
+        }
+
+        saving = true
+
+        if (existingLottery != null) {
+
+            // Preserve the existing lottery's other information.
+            val updatedLottery = existingLottery.copy(
+                numWinners = numWinners.toIntOrNull() ?: 0,
+                capacity = capacity.toIntOrNull() ?: 0,
+                registrationStartTimestamp = registrationStart,
+                registrationEndTimestamp = registrationEnd,
+                bookingStartTimestamp = booking.startTimestamp(),
+                bookingEndTimestamp = booking.endTimestamp()
+            )
+
+            lotteryRepository.otherUpdateLottery(
+                updatedLottery = updatedLottery,
+
+                onSuccess = {
+
+                    // Reschedule workers using the updated dates.
+                    lotteryRepository.scheduleLotteryStartWorker(
+                        context = context,
+                        campsiteID = updatedLottery.campsiteID,
+                        startTime = registrationStart.toDate().time
+                    )
+
+                    lotteryRepository.scheduleLotteryWorker(
+                        context = context,
+                        campsiteID = updatedLottery.campsiteID,
+                        endTime = registrationEnd.toDate().time
+                    )
+
+                    saving = false
+                    onSaved()
+                },
+
+                onFailure = { exception ->
+                    saving = false
+                    errorMessage = "Could not update lottery: ${exception.message}"
+                }
+            )
+
+        } else {
+
+            // REGISTER: Create a brand-new lottery.
+            val newLottery = Lottery(
+                status = "CLOSED",
+                numWinners = numWinners.toIntOrNull() ?: 0,
+                capacity = capacity.toIntOrNull() ?: 0,
+                registrationStartTimestamp = registrationStart,
+                registrationEndTimestamp = registrationEnd,
+                bookingStartTimestamp = booking.startTimestamp(),
+                bookingEndTimestamp = booking.endTimestamp(),
+                campsite = campsite,
+                campsiteID = campsite.id,
+                waitingList = mutableStateListOf<User>(),
+                winners = mutableStateListOf<User>()
+            )
+
+            lotteryRepository.addLottery(newLottery) {
+
+                lotteryRepository.scheduleLotteryStartWorker(
+                    context = context,
+                    campsiteID = newLottery.campsiteID,
+                    startTime = registrationStart.toDate().time
+                )
+
+                lotteryRepository.scheduleLotteryWorker(
+                    context = context,
+                    campsiteID = newLottery.campsiteID,
+                    endTime = registrationEnd.toDate().time
+                )
+
+                saving = false
+                onSaved()
+            }
+        }
     }
 
     BackHandler(onBack = onCancel)
@@ -179,7 +345,7 @@ fun OwnerAddLotteryScreen(
 
         Button(
             onClick = { saveLottery() },
-            //enabled = !loading && !saving,
+            enabled =  !saving,
             modifier = Modifier.fillMaxWidth(),
             colors = ButtonDefaults.buttonColors(
                 containerColor = Color(0xFF819F5C)

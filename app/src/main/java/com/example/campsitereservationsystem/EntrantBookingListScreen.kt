@@ -216,7 +216,14 @@ private fun EntrantBookingContent(user: User, onBack: () -> Unit) {
                                 options = options.filterNot { it.lottery.id == choice.lottery.id }
                                 page = BookingSelectionPage.CONFIRMED
                             }
-                        }) { Text("Confirm reservation") }
+                        },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Color(0xFF819F5C)
+                            )
+                        ){ Text(
+                            text = "Confirm reservation",
+                            color = Color.Black
+                        ) }
                         TextButton(enabled = !busy, onClick = { goBack() }) { Text("Change dates") }
                     }
                 }

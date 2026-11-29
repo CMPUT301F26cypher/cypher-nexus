@@ -51,6 +51,7 @@ fun OwnerLotteryPickACampsiteScreen(
         mutableStateOf<List<Campsite>>(emptyList())
     }
 
+
     LaunchedEffect(campsitesWithoutLotteries) {
         val currentTime = Timestamp.now()
 
@@ -58,26 +59,33 @@ fun OwnerLotteryPickACampsiteScreen(
 
         for (campsite in campsitesWithoutLotteries) {
 
-            lotteryRepository.getLotteryByCampsiteIDSuspend(
+            val lottery = lotteryRepository.getLotteryByCampsiteIDSuspend(
                 campsite.id
-            )?.let { lottery ->
+            )
 
-                val bookingStart = lottery.bookingStartTimestamp
-                val bookingEnd = lottery.bookingEndTimestamp
+            // If the campsite has NEVER had a lottery, it is eligible.
+            if (lottery == null) {
+                eligibleCampsites.add(campsite)
+                continue
+            }
 
-                val bookingIsActive =
-                    bookingStart != null &&
-                            bookingEnd != null &&
-                            currentTime < bookingEnd
+            // Otherwise, check whether its existing lottery is active.
+            val bookingStart = lottery.bookingStartTimestamp
+            val bookingEnd = lottery.bookingEndTimestamp
 
-                if (!bookingIsActive) {
-                    eligibleCampsites.add(campsite)
-                }
+            val bookingIsActive =
+                bookingStart != null &&
+                        bookingEnd != null &&
+                        currentTime < bookingEnd
+
+            if (!bookingIsActive) {
+                eligibleCampsites.add(campsite)
             }
         }
 
         availableCampsites = eligibleCampsites
     }
+
 
     Box(
         modifier = Modifier

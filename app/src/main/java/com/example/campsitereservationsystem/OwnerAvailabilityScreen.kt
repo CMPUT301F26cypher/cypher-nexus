@@ -47,6 +47,7 @@ import java.time.YearMonth
 fun OwnerAvailabilityScreen(
     campsite: Campsite,
     repository: AvailabilityRepository,
+    isUpdate: Boolean = false,
     onConfirmed: () -> Unit,
     onCancel: () -> Unit
 ) {
@@ -126,7 +127,10 @@ fun OwnerAvailabilityScreen(
                 .padding(bottom = 56.dp) // leaves room for the two buttons
                 .verticalScroll(rememberScrollState())
         ) {
-            Text(text = "Availability", style = MaterialTheme.typography.headlineMedium)
+            Text(
+                text = if (isUpdate) "Update Availability" else "Availability",
+                style = MaterialTheme.typography.headlineMedium
+            )
             Text(text = campsite.name, style = MaterialTheme.typography.titleMedium)
             Text(text = campsite.location, style = MaterialTheme.typography.bodySmall)
             Spacer(modifier = Modifier.height(24.dp))
