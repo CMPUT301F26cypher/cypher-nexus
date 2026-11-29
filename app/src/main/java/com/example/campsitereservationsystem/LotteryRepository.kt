@@ -619,6 +619,31 @@ class LotteryRepository {
         }.await()
     }
 
+
+    suspend fun getLotteryByCampsiteIDSuspend(
+        campsiteID: String
+    ): Lottery? {
+        return try {
+            val document = lotteriesRef
+                .document(campsiteID)
+                .get()
+                .await()
+
+            if (document.exists()) {
+                document.toObject(Lottery::class.java)
+            } else {
+                null
+            }
+
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            println("Error retrieving lottery: ${e.message}")
+            null
+        }
+    }
+
+
 }
 
 

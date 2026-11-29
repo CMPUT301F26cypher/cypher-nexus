@@ -427,7 +427,7 @@ fun CampsiteApp() {
                 user = signedInCamper,
                 campsiteRepository = campsiteRepository,
                 campsitesWithoutLotteries = ownerCampsitesWithoutLottery.filterNotNull() as MutableList<OwnerCampsite>,
-                //lotteryRepository = lotteryRepository,
+                lotteryRepository = lotteryRepository,
                 //onRegisterLottery = { navController.openPage(page, OWNER_REGISTER_LOTTERY) },
                 onSelect = { campsite ->
                     // Remember which campsite the owner selected.
