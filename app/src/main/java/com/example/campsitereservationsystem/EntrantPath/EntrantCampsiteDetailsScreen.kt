@@ -47,6 +47,11 @@ import com.example.campsitereservationsystem.NotificationController
 import com.google.firebase.Firebase
 import com.google.firebase.firestore.firestore
 import kotlinx.coroutines.tasks.await
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import com.mapbox.geojson.Point
+import com.mapbox.maps.extension.compose.MapboxMap
+import com.mapbox.maps.extension.compose.animation.viewport.rememberMapViewportState
 
 /**
  * This screen lets the entrant see the campsite details,
@@ -66,6 +71,7 @@ fun EntrantCampsiteDetailsScreen(
     reviewRepository: ReviewRepository,
     onJoinWaitingList: () -> Unit,
     onWriteReview: () -> Unit,
+    onViewMap: () -> Unit,
     onBack: () -> Unit
 ) {
 
@@ -86,6 +92,7 @@ fun EntrantCampsiteDetailsScreen(
     var isLotteryLoading by remember(campsite.id) {
         mutableStateOf(true)
     }
+
 
     LaunchedEffect(campsite.id) {
         lotteryRepository.getLotteryByCampsiteID(campsite.id) { result ->
@@ -426,7 +433,7 @@ fun EntrantCampsiteDetailsScreen(
                 hasGeolocation = true
             }
             Button(
-                onClick = {null},
+                onClick = onViewMap,
                 enabled = hasGeolocation,
                 modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.buttonColors(
@@ -725,4 +732,28 @@ suspend fun joinLottery(
     } catch (e: Exception) {
         println("Error retrieving campsite owner: ${e.message}")
     }
+}
+
+@Composable
+fun ViewMap(){
+    MapboxMap(
+        Modifier.fillMaxSize(),
+        mapViewportState = rememberMapViewportState {
+            setCameraOptions {
+                zoom(2.0)
+                center(Point.fromLngLat(-98.0, 39.5))
+                pitch(0.0)
+                bearing(0.0)
+            }
+        },
+        scaleBar = {
+            ScaleBar(Modifier.padding(top = 60.dp))
+        },
+        logo = {
+            Logo(Modifier.padding(bottom = 40.dp))
+        },
+        attribution = {
+            Attribution(Modifier.padding(bottom = 40.dp))
+        }
+    )
 }
