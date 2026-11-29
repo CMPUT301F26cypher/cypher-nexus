@@ -185,7 +185,7 @@ internal fun NavGraphBuilder.campsiteRoutes(
         val goBack = { navController.closePage(page) }
         var checkingCode by remember { mutableStateOf(false) }
 
-        QRCodeScannerScreen(
+        EntrantQRScanListScreen(
             // Handling scan results in the route while the scanner screen continues to own the camera interaction.
             onQRCodeScanned = scanned@{ code ->
                 // Ignoring a result that arrives after leaving the scanner or while another lookup is running.
@@ -497,7 +497,7 @@ private fun CampsiteFormPage(
         campsite = originalSite,
         // Returning from the form without submitting its values when the owner cancels.
         onCancel = onBack,
-        onSave = save@{ imageUri, name, location, description, amenities, occupancy, latitude, longitude, tags ->
+        onSave = save@{ imageUri, name, location, description, amenities, occupancy, rules, latitude, longitude, tags ->
             if (savingSite) return@save
             // Checking the owner of an existing record before editing.
             if (originalSite != null && originalSite.ownerId != ownerId) {
@@ -515,6 +515,7 @@ private fun CampsiteFormPage(
                 // Converting comma-separated form entries into lists.
                 amenities = amenities.commaSeparatedItems(),
                 maxOccupancy = occupancy.toIntOrNull() ?: 0,
+                rules = rules,
                 latitude = latitude.toDoubleOrNull(),
                 longitude = longitude.toDoubleOrNull(),
                 tags = tags.commaSeparatedItems()
