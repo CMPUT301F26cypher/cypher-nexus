@@ -42,6 +42,7 @@ import com.example.campsitereservationsystem.review.Review
 import com.example.campsitereservationsystem.review.ReviewRepository
 import kotlinx.coroutines.CancellationException
 import kotlin.math.roundToInt
+import com.example.campsitereservationsystem.CalendarDates
 
 private val CampsiteGreen = Color(0xFF819F5C)
 
@@ -121,10 +122,10 @@ fun EntrantCampsiteListScreen(
         }
     }
 
-    // We convert the guests and dates to integers
+    // We convert guests to an integer and date text to real dates.
     val guests = guestText.trim().toIntOrNull()
-    val checkIn = checkInText.trim().toIntOrNull()
-    val checkOut = checkOutText.trim().toIntOrNull()
+    val checkIn = CalendarDates.toDate(checkInText.trim())
+    val checkOut = CalendarDates.toDate(checkOutText.trim())
 
     val hasDates =
         checkInText.isNotBlank() ||
@@ -139,13 +140,10 @@ fun EntrantCampsiteListScreen(
 
         hasDates &&
                 (checkIn == null || checkOut == null) ->
-            "Enter check in and check out dates"
+            "Enter valid check-in and check-out dates in YYYY-MM-DD format"
 
-        checkIn != null && checkOut != null &&
-                (checkIn !in 1..31 ||
-                        checkOut !in 1..31 ||
-                        checkOut <= checkIn) ->
-            "Enter valid dates between 1 and 31"
+        checkIn != null && checkOut != null && !checkOut.isAfter(checkIn) ->
+            "Check-out must be after check-in"
 
         else -> ""
     }
@@ -157,8 +155,8 @@ fun EntrantCampsiteListScreen(
         controller.filterCampsites(
             location = location,
             guests = guests,
-            checkIn = checkIn,
-            checkOut = checkOut
+            checkIn = checkIn?.toString(),
+            checkOut = checkOut?.toString()
         ).filter { campsite ->
 
             campsite.name.contains(
@@ -431,9 +429,9 @@ fun EntrantCampsiteListScreen(
                             colors = fieldColors
                         )
 
-                        // For now, we only work with dates from May 2027
+                        // Enter the full year, month and day.
                         Text(
-                            text = "Open Dates — May 2027",
+                            text = "Open Dates (YYYY-MM-DD)",
                             fontWeight = FontWeight.Medium
                         )
 
@@ -453,7 +451,7 @@ fun EntrantCampsiteListScreen(
                                 modifier = Modifier.weight(1f),
                                 singleLine = true,
                                 keyboardOptions = KeyboardOptions(
-                                    keyboardType = KeyboardType.Number
+                                    keyboardType = KeyboardType.Ascii
                                 ),
                                 colors = fieldColors
                             )
@@ -469,7 +467,7 @@ fun EntrantCampsiteListScreen(
                                 modifier = Modifier.weight(1f),
                                 singleLine = true,
                                 keyboardOptions = KeyboardOptions(
-                                    keyboardType = KeyboardType.Number
+                                    keyboardType = KeyboardType.Ascii
                                 ),
                                 colors = fieldColors
                             )

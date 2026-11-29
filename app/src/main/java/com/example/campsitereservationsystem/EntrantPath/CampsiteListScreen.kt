@@ -28,6 +28,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.campsitereservationsystem.OwnerCampsitesPath.CampsiteController
+import com.example.campsitereservationsystem.CalendarDates
 
 /**
  * This screen allows the user to find campsites depending
@@ -50,11 +51,11 @@ fun CampsiteListScreen(
     var checkInText by remember { mutableStateOf("") }
     var checkOutText by remember { mutableStateOf("") }
 
-    // We convert the number of guests and dates to integers.
-    // If the text cannot be converted, we get null instead of an error.
+    // We convert guests to an integer and date text to real dates.
+    // Invalid input becomes null.
     val guests = guestText.trim().toIntOrNull()
-    val checkIn = checkInText.trim().toIntOrNull()
-    val checkOut = checkOutText.trim().toIntOrNull()
+    val checkIn = CalendarDates.toDate(checkInText.trim())
+    val checkOut = CalendarDates.toDate(checkOutText.trim())
 
     // We check if the user has entered at least one date
     val hasDates = checkInText.isNotBlank() || checkOutText.isNotBlank()
@@ -70,14 +71,11 @@ fun CampsiteListScreen(
         // If the user wants to filter by dates,
         // both check-in and check-out dates are required.
         hasDates && (checkIn == null || checkOut == null) ->
-            "Enter check in and check out dates"
+            "Enter valid check-in and check-out dates in YYYY-MM-DD format"
 
-        // Both dates must be between 1 and 31,
-        // and the check-out must be after the check-in.
-        checkIn != null && checkOut != null &&
-                (checkIn !in 1..31 || checkOut !in 1..31 ||
-                        checkOut <= checkIn) ->
-            "Dates must be within 1-31 and check in must be before check out"
+        // Check-out must be after the check-in.
+        checkIn != null && checkOut != null && !checkOut.isAfter(checkIn) ->
+            "Check-out must be after check-in"
 
         // If everything is valid, there is no error
         else -> ""
@@ -89,8 +87,8 @@ fun CampsiteListScreen(
         controller.filterCampsites(
             location = location,
             guests = guests,
-            checkIn = checkIn,
-            checkOut = checkOut
+            checkIn = checkIn?.toString(),
+            checkOut = checkOut?.toString()
         )
     } else {
         emptyList()
@@ -122,9 +120,9 @@ fun CampsiteListScreen(
             )
         }
 
-        // For now, we are only working with dates from May 2027
+        // Enter the full year, month and day.
         item {
-            Text("Dates: May 2027")
+            Text("Dates: YYYY-MM-DD (for example, 2027-06-15)")
         }
 
         // Here the user can enter the location they are looking for
