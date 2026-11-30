@@ -7,13 +7,25 @@ import android.app.NotificationManager
 import android.content.pm.PackageManager
 import androidx.core.content.ContextCompat
 import androidx.core.app.NotificationCompat
-import android.os.Build
 
 /**
  *  Responsible for sending and displaying notifications.
  *  Uses NotificationRepository to store and retrieve
  *  notifications from Firestore. Checks user notification
  *  preferences and android permissions before displaying
+ *
+ *  Reference:
+ *      Android Developer, "NotificationManager"
+ *      https://developer.android.com/reference/kotlin/android/app/NotificationManager
+ *      -Used as a reference for understanding how to create notification channels
+ *      and display notifications on device
+ *
+ *      Android Developer, "Create a Notification"
+ *      https://developer.android.com/develop/ui/compose/notifications/create-notification?authuser=1
+ *      -Used a reference for understanding how to build notifications using
+ *      NotificationCompat.Builder, and check notification
+ *      permissions
+ *
  *
  *  @param user - id of the current user
  *  @param context - callback used when a receiving a new notification
