@@ -41,7 +41,7 @@ class BannedUsersRepository (private val db: FirebaseFirestore = FirebaseFiresto
             bannedRef.document("email:$email").set(mapOf("email" to email)).await()
         }
         if (user.deviceId.isNotBlank()) {
-            bannedRef.document("deviceId:$user.deviceId").set(mapOf("deviceId" to user.deviceId))
+            bannedRef.document("deviceId:${user.deviceId}").set(mapOf("deviceId" to user.deviceId))
                 .await()
         }
     }
