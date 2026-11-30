@@ -223,6 +223,7 @@ private fun EntrantBookingContent(user: User, onBack: () -> Unit) {
                                     it.lottery.id == choice.lottery.id &&
                                             it.lottery.isMultiLottery == choice.lottery.isMultiLottery
                                 }
+                                page = BookingSelectionPage.CONFIRMED
                             }
                         },
                             colors = ButtonDefaults.buttonColors(
