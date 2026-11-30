@@ -44,6 +44,7 @@ fun OwnerLotteryPickACampsiteScreen(
     campsiteRepository: CampsiteRepository,
     campsitesWithoutLotteries: MutableList<Campsite>,
     lotteryRepository: LotteryRepository,
+    inviteRepository: MultiLotteryInviteRepository,
     onSelect: (Campsite) -> Unit,
     onSelectMulti: (Campsite) -> Unit,
     onBack: () -> Unit
@@ -53,31 +54,46 @@ fun OwnerLotteryPickACampsiteScreen(
     }
 
 
-    LaunchedEffect(campsitesWithoutLotteries) {
+    LaunchedEffect(campsitesWithoutLotteries, user?.id) {
+
         val currentTime = Timestamp.now()
+        val ownerId = user?.id ?: return@LaunchedEffect
+
+        // Retrieve invitations sent by this owner.
+        val activeInvites = inviteRepository
+            .getSentInvites(ownerId)
+            .filter {
+                it.status == "PENDING" || it.status == "ACCEPTED"
+            }
+
+// Get group names belonging to active multi-owner lotteries.
+        val unavailableGroupNames = activeInvites.map {
+            it.groupName
+        }.toSet()
 
         val eligibleCampsites = mutableListOf<Campsite>()
 
         for (campsite in campsitesWithoutLotteries) {
 
+            // Exclude campsites involved in pending or accepted invitations.
+            if (campsite.name in unavailableGroupNames) {
+                continue
+            }
+
             val lottery = lotteryRepository.getLotteryByCampsiteIDSuspend(
                 campsite.id
             )
 
-            // If the campsite has NEVER had a lottery, it is eligible.
+            // If the campsite has never had a lottery, it is eligible.
             if (lottery == null) {
                 eligibleCampsites.add(campsite)
                 continue
             }
 
-            // Otherwise, check whether its existing lottery is active.
-            val bookingStart = lottery.bookingStartTimestamp
             val bookingEnd = lottery.bookingEndTimestamp
 
             val bookingIsActive =
-                bookingStart != null &&
-                        bookingEnd != null &&
-                        currentTime < bookingEnd
+                bookingEnd != null && currentTime < bookingEnd
 
             if (!bookingIsActive) {
                 eligibleCampsites.add(campsite)

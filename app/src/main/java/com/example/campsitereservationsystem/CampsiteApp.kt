@@ -35,6 +35,10 @@ import com.example.campsitereservationsystem.AdminPages.AdminProfileReview
 
 import com.example.campsitereservationsystem.EntrantPath.CampsiteListScreen
 import android.app.Activity
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import java.util.UUID
+
 
 private const val WELCOME = "welcome"
 private const val POLICY = "policy"
@@ -125,6 +129,7 @@ fun CampsiteApp() {
     // Keeping one controller for the app’s back stack.
     val navController = rememberNavController()
     val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
     // Using the existing device ID for the owner list and the demo guest.
     val deviceId = remember(context) { DeviceId.get(context) }
     // Passing this repository to the campsite routes.
@@ -200,6 +205,8 @@ fun CampsiteApp() {
     val lotteryRepository = remember { LotteryRepository() }
     // Real-date availability for the owner Availability screen (Frames 22-23, 26, 28).
     val availabilityRepository = remember { AvailabilityRepository() }
+
+    val multiLotteryInviteRepository = remember { MultiLotteryInviteRepository() }
 
 
     // Variables for Entrant and Owner Messaging
@@ -453,34 +460,6 @@ fun CampsiteApp() {
             )
         }
 
-        //Multi Owner Lotteries
-        composable(OWNER_MULTI_OPTIONS) { page ->
-            OwnerMultiOptions(
-                onMultiLotteries = { navController.openPage(page, OWNER_MULTI_LOTTERIES) },
-                onMyOffers = { navController.openPage(page, OWNER_MY_OFFERS) } ,
-                onOthersOffers = { navController.openPage(page, OWNER_OTHERS_OFFERS) } ,
-                onBack = { navController.openPage(page, OWNER_SCREEN) }
-            )
-        }
-
-        composable (OWNER_MULTI_LOTTERIES){page ->
-            OwnerMultiLotteries(
-                onBack = { navController.openPage(page, OWNER_MULTI_OPTIONS) }
-            )
-        }
-
-        composable (OWNER_MY_OFFERS){page ->
-            OwnerMyOffers(
-                onBack = { navController.openPage(page, OWNER_MULTI_OPTIONS) }
-            )
-        }
-
-        composable (OWNER_OTHERS_OFFERS){page ->
-            OwnerOthersOffers(
-                onBack = { navController.openPage(page, OWNER_MULTI_OPTIONS) }
-            )
-        }
-
         //SCREEN THAT LISTS CAMPSITES FOR OWNER TO SELECT A LOTTERY
         composable(OWNER_PICK_LOTTERY) { page ->
             OwnerLotteryPickACampsiteScreen(
@@ -488,6 +467,7 @@ fun CampsiteApp() {
                 campsiteRepository = campsiteRepository,
                 campsitesWithoutLotteries = ownerCampsitesWithoutLottery.filterNotNull() as MutableList<OwnerCampsite>,
                 lotteryRepository = lotteryRepository,
+                inviteRepository = multiLotteryInviteRepository,
                 //onRegisterLottery = { navController.openPage(page, OWNER_REGISTER_LOTTERY) },
                 onSelect = { campsite ->
                     // Remember which campsite the owner selected.
@@ -509,23 +489,92 @@ fun CampsiteApp() {
             )
         }
 
-        composable(OWNER_PICK_MULTI){page ->
-            OwnerPickMultiLottery(
-                user = signedInCamper,
-                campsiteRepository = campsiteRepository,
-                lotteryRepository = LotteryRepository(),
+        //Multi Owner Lotteries
+        composable(OWNER_MULTI_OPTIONS) { page ->
+            OwnerMultiOptions(
+                onMultiLotteries = { navController.openPage(page, OWNER_MULTI_LOTTERIES) },
+                onMyOffers = { navController.openPage(page, OWNER_MY_OFFERS) } ,
+                onOthersOffers = { navController.openPage(page, OWNER_OTHERS_OFFERS) } ,
+                onBack = { navController.openPage(page, OWNER_SCREEN) }
+            )
+        }
+
+        composable (OWNER_MULTI_LOTTERIES){page ->
+            OwnerMultiLotteries(
+                onBack = { navController.openPage(page, OWNER_MULTI_OPTIONS) }
+            )
+        }
+
+        composable(OWNER_MY_OFFERS) { page ->
+
+            OwnerMyOffers(
+                user = currentUser,
+                inviteRepository = multiLotteryInviteRepository,
                 userRepository = userRepository,
+                onBack = {
+                    navController.closePage(page)
+                }
+            )
+        }
+
+        composable(OWNER_OTHERS_OFFERS) { page ->
+
+            OwnerOthersOffers(
+                user = currentUser,
+                inviteRepository = multiLotteryInviteRepository,
+                userRepository = userRepository,
+                onBack = {
+                    navController.closePage(page)
+                }
+            )
+        }
+
+
+
+        composable(OWNER_PICK_MULTI) { page ->
+
+            OwnerPickMultiLottery(
+                user = currentUser,
+                campsiteRepository = campsiteRepository,
+                lotteryRepository = lotteryRepository,
+                userRepository = userRepository,
+
                 onConfirm = { selectedIds ->
 
-                    // Pass selected IDs to the next screen
-                    navController.currentBackStackEntry
-                        ?.savedStateHandle
-                        ?.set("selectedCampsiteIds", selectedIds)
+                    coroutineScope.launch {
 
-                    navController.navigate("nextScreen")
+                        val groupId = UUID.randomUUID().toString()
+
+                        // Get the campsite that initiated the multi-owner lottery.
+                        val groupName = selectedCampsite?.name ?: "Multi Owner Lottery"
+
+                        val allCampsites = campsiteRepository.getAll()
+
+                        val selectedCampsites = allCampsites.filter {
+                            it.id in selectedIds
+                        }
+
+                        for (campsite in selectedCampsites) {
+
+                            val invite = MultiLotteryInvite(
+                                groupId = groupId,
+                                groupName = groupName,
+                                senderId = currentUser.id,
+                                campsiteId = campsite.id,
+                                campsiteName = campsite.name,
+                                campsiteLocation = campsite.location,
+                                recipientOwnerId = campsite.ownerId
+                            )
+
+                            multiLotteryInviteRepository.createInvite(invite)
+                        }
+
+                        navController.openPage(page, OWNER_SCREEN)
+                    }
                 },
+
                 onBack = {
-                    navController.openPage(page, OWNER_PICK_LOTTERY)
+                    navController.closePage(page)
                 }
             )
         }

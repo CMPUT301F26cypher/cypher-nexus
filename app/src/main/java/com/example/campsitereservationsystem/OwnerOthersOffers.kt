@@ -1,115 +1,287 @@
 package com.example.campsitereservationsystem
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.campsitereservationsystem.OwnerCampsitesPath.Campsite
-import com.example.campsitereservationsystem.OwnerCampsitesPath.CampsiteRepository
-import com.google.firebase.Timestamp
-
+import kotlinx.coroutines.launch
 
 @Composable
 fun OwnerOthersOffers(
+    user: User?,
+    inviteRepository: MultiLotteryInviteRepository,
+    userRepository: UserRepository,
     onBack: () -> Unit
 ) {
 
-    Box(
+    var invites by remember {
+        mutableStateOf<List<MultiLotteryInvite>>(emptyList())
+    }
+
+    var isLoading by remember {
+        mutableStateOf(true)
+    }
+
+    val scope = rememberCoroutineScope()
+
+    // Retrieve invitations belonging to this owner.
+    LaunchedEffect(user?.id) {
+
+        val ownerId = user?.id ?: return@LaunchedEffect
+
+        isLoading = true
+
+        invites = inviteRepository.getReceivedInvites(ownerId)
+            .filter { it.status == "PENDING" }
+
+        isLoading = false
+    }
+
+    Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(16.dp)
+            .padding(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.fillMaxSize()
-        ) {
 
-            Spacer(modifier = Modifier.height(5.dp))
+        Spacer(modifier = Modifier.height(5.dp))
+
+        Text(
+            text = "Received Offers",
+            fontSize = 32.sp,
+            fontWeight = FontWeight.Bold
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        if (isLoading) {
+
+            CircularProgressIndicator()
+
+        } else if (invites.isEmpty()) {
 
             Text(
-                text = "Multi Owner Lotteries",
-                fontSize = 40.sp
+                text = "You have no pending invitations.",
+                fontSize = 16.sp
             )
 
-            Spacer(modifier = Modifier.height(10.dp))
-            /*
+        } else {
 
             LazyColumn(
-                horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                items(availableCampsites.size) { index ->
 
-                    val campsite = availableCampsites[index]
+                items(
+                    items = invites,
+                    key = { it.id }
+                ) { invite ->
 
-                    PickMultiLotteryCards(
-                        campsite = campsite,
+                    ReceivedInviteCard(
+                        ownerId = user?.id.orEmpty(),
+                        invite = invite,
+                        inviteRepository = inviteRepository,
                         userRepository = userRepository,
-                        isSelected = selectedCampsiteIds.contains(campsite.id),
-                        onSelectionChange = { isSelected ->
 
-                            selectedCampsiteIds =
-                                if (isSelected) {
-                                    selectedCampsiteIds + campsite.id
-                                } else {
-                                    selectedCampsiteIds - campsite.id
-                                }
+                        onResponded = { updatedInvite ->
+
+                            invites = invites.filterNot {
+                                it.id == updatedInvite.id
+                            }
                         }
                     )
                 }
             }
+        }
 
-             */
+        Spacer(modifier = Modifier.height(12.dp))
 
-            Spacer(modifier = Modifier.height(12.dp))
+        Button(
+            onClick = onBack,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = Color(0xFF819F5C)
+            )
+        ) {
+            Text(
+                text = "Back",
+                color = Color.Black
+            )
+        }
+    }
+}
 
-            // Bottom buttons
+@Composable
+fun ReceivedInviteCard(
+    ownerId: String,
+    invite: MultiLotteryInvite,
+    inviteRepository: MultiLotteryInviteRepository,
+    userRepository: UserRepository,
+    onResponded: (MultiLotteryInvite) -> Unit
+) {
+
+    var ownerName by remember {
+        mutableStateOf("Loading...")
+    }
+
+    var isProcessing by remember {
+        mutableStateOf(false)
+    }
+
+    var errorMessage by remember {
+        mutableStateOf("")
+    }
+
+    val scope = rememberCoroutineScope()
+
+    LaunchedEffect(invite.senderId) {
+
+        userRepository.getUserById(invite.senderId) { user ->
+            ownerName = user?.name ?: "Unknown owner"
+        }
+    }
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = Color(0xFFE0E0E0),
+            contentColor = Color.Black
+        )
+    ) {
+
+        Column(
+            modifier = Modifier.padding(16.dp)
+        ) {
+
+            Text(
+                text = invite.groupName,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Text(
+                text = invite.campsiteLocation,
+                fontSize = 14.sp
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Text(
+                text = "Invited by: $ownerName",
+                fontSize = 14.sp
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            if (errorMessage.isNotBlank()) {
+                Text(
+                    text = errorMessage,
+                    color = Color.Red,
+                    fontSize = 12.sp
+                )
+            }
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+
                 Button(
-                    onClick = { onBack() },
+                    onClick = {
+
+                        scope.launch {
+
+                            isProcessing = true
+                            errorMessage = ""
+
+                            val success =
+                                inviteRepository.respondToInvite(
+                                    inviteId = invite.id,
+                                    ownerId = ownerId,
+                                    newStatus = "ACCEPTED"
+                                )
+
+                            isProcessing = false
+
+                            if (success) {
+                                onResponded(
+                                    invite.copy(status = "ACCEPTED")
+                                )
+                            } else {
+                                errorMessage =
+                                    "Could not accept invitation. Please try again."
+                            }
+                        }
+                    },
+                    enabled = !isProcessing,
+                    modifier = Modifier.weight(1f),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = Color(0xFF819F5C)
                     )
                 ) {
                     Text(
-                        text = "Back",
+                        text = "Accept",
                         color = Color.Black
                     )
                 }
+
+                Button(
+                    onClick = {
+
+                        scope.launch {
+
+                            isProcessing = true
+                            errorMessage = ""
+
+                            val success =
+                                inviteRepository.respondToInvite(
+                                    inviteId = invite.id,
+                                    ownerId = ownerId,
+                                    newStatus = "REJECTED"
+                                )
+
+                            isProcessing = false
+
+                            if (success) {
+                                onResponded(
+                                    invite.copy(status = "REJECTED")
+                                )
+                            } else {
+                                errorMessage =
+                                    "Could not reject invitation. Please try again."
+                            }
+                        }
+                    },
+                    enabled = !isProcessing,
+                    modifier = Modifier.weight(1f),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFFB85C5C)
+                    )
+                ) {
+                    Text(
+                        text = "Reject",
+                        color = Color.White
+                    )
+                }
+            }
+
+            if (isProcessing) {
+                Spacer(modifier = Modifier.height(8.dp))
+                LinearProgressIndicator(
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
         }
     }
