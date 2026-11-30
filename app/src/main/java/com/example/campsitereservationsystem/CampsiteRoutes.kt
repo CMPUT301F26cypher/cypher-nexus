@@ -140,6 +140,7 @@ internal fun NavGraphBuilder.campsiteRoutes(
                 user = currentUser,
                 campsite = site,
                 reviewRepository = reviewRepository,
+                MultiCampsiteLotteryRepository = multiCampsiteLotteryRepository,
                 availabilitySchedule = reservationRepository.scheduleFor(site.id),
                 onJoinWaitingList = {},
                 onWriteReview = {},
