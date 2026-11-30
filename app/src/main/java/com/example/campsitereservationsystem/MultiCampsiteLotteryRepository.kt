@@ -293,4 +293,105 @@ class MultiCampsiteLotteryRepository {
             workRequest
         )
     }
+
+    suspend fun getJoinedMultiLotteries(
+        entrantId: String
+    ): List<MultiCampsiteLottery> {
+
+        return try {
+
+            lotteriesRef.get()
+                .await()
+                .documents
+                .mapNotNull { document ->
+
+                    document.toObject(
+                        MultiCampsiteLottery::class.java
+                    )?.copy(id = document.id)
+
+                }
+                .filter { lottery ->
+
+                    lottery.waitingList.any {
+                        it.id == entrantId
+                    }
+                }
+
+        } catch (e: Exception) {
+
+            println(
+                "Error retrieving joined Multi Lotteries: ${e.message}"
+            )
+
+            throw e
+        }
+    }
+    suspend fun leaveMultiWaitingList(
+        lotteryId: String,
+        entrantId: String
+    ): Boolean {
+
+        return try {
+
+            val document = lotteriesRef.document(lotteryId)
+
+            db.runTransaction { transaction ->
+
+                val snapshot = transaction.get(document)
+
+                if (!snapshot.exists()) {
+                    return@runTransaction false
+                }
+
+                val lottery = snapshot.toObject(
+                    MultiCampsiteLottery::class.java
+                ) ?: return@runTransaction false
+
+
+                if (lottery.status != "OPEN" && lottery.status != "FULL") {
+                    return@runTransaction false
+                }
+
+                val endTime = lottery.registrationEndTimestamp
+                    ?: return@runTransaction false
+
+                if (Timestamp.now() > endTime) {
+                    return@runTransaction false
+                }
+
+                val updatedList = lottery.waitingList
+                    .filterNot { it.id == entrantId }
+
+                if (updatedList.size == lottery.waitingList.size) {
+                    return@runTransaction false
+                }
+
+                transaction.update(
+                    document,
+                    "waitingList",
+                    updatedList
+                )
+
+                // If someone leaves a full lottery, reopen it.
+                if (lottery.status == "FULL") {
+                    transaction.update(
+                        document,
+                        "status",
+                        "OPEN"
+                    )
+                }
+
+                true
+
+            }.await()
+
+        } catch (e: Exception) {
+
+            println(
+                "Error leaving Multi Lottery: ${e.message}"
+            )
+
+            false
+        }
+    }
 }

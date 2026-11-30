@@ -11,7 +11,8 @@ import java.util.UUID
 internal data class WonLotteryOpportunity(
     val id: String,
     val title: String,
-    val bookingEnd: Timestamp?
+    val bookingEnd: Timestamp?,
+    val isMultiLottery: Boolean = false
 )
 
 internal data class LotteryBookingOption(
@@ -29,41 +30,173 @@ internal class LotteryBookingRepository(
     private val campsites = CampsiteRepository(db)
     private val rejectedBookings = db.collection("rejectedBookings")
 
+
     suspend fun availableBookings(userID: String): List<LotteryBookingOption> {
         if (userID.isBlank()) return emptyList()
+
         val now = Timestamp.now()
+
         val usedReservationIDs = db.collection("reservations")
-            .whereEqualTo("entrantID", userID).get().await().documents.map { it.id }.toSet()
-        val rejectedLotteryIDs = rejectedBookings
             .whereEqualTo("entrantID", userID)
             .get()
             .await()
             .documents
-            .mapNotNull { it.getString("lotteryID") }
+            .map { it.id }
             .toSet()
-        val documents = lotteries.get().await().documents
+
+        val rejectedBookingsForUser = rejectedBookings
+            .whereEqualTo("entrantID", userID)
+            .get()
+            .await()
+            .documents
+
+        val rejectedLotteryIDs = rejectedBookingsForUser.mapNotNull {
+            val id = it.getString("lotteryID") ?: return@mapNotNull null
+            val isMulti = it.getBoolean("isMultiLottery") ?: false
+            "${if (isMulti) "MULTI" else "REGULAR"}/$id"
+        }.toSet()
+
         val options = mutableListOf<LotteryBookingOption>()
 
-        for (document in documents) {
-            if (document.getString("status") != "COMPLETED" ||
-                !document.hasUser("winners", userID) ||
-                bookingPeriodProblem(document, now) != null ||
-                reservationID(document.id, userID) in usedReservationIDs ||
-                document.id in rejectedLotteryIDs) continue
+        // -----------------------------------------
+        // 1. Retrieve regular lottery wins
+        // -----------------------------------------
 
-            val name = (document.get("campsite") as? Map<*, *>)?.get("name") as? String
+        val regularDocuments = lotteries.get().await().documents
+
+        for (document in regularDocuments) {
+
+
+            if (
+                document.getString("status") != "COMPLETED" ||
+                !document.hasUser("winners", userID) ||
+                bookingPeriodProblem(document, now) != null
+            ) continue
+
+            val bookingID = reservationID(document.id, userID)
+
+            if (
+                bookingID in usedReservationIDs ||
+                "REGULAR/${document.id}" in rejectedLotteryIDs
+            ) continue
+
+            val name = (document.get("campsite") as? Map<*, *>)
+                ?.get("name") as? String
+
             val lottery = WonLotteryOpportunity(
                 id = document.id,
-                title = name?.takeIf { it.isNotBlank() } ?: "Lottery ${document.id}",
+                title = name?.takeIf { it.isNotBlank() }
+                    ?: "Lottery ${document.id}",
                 bookingEnd = document.getTimestamp("bookingEndTimestamp")
             )
-            val campsite = campsites.getById(document.campsiteID()) ?: continue
-            options.add(LotteryBookingOption(lottery, campsite))
+
+            val campsite = campsites.getById(document.campsiteID())
+                ?: continue
+
+            options.add(
+                LotteryBookingOption(
+                    lottery = lottery,
+                    campsite = campsite
+                )
+            )
         }
-        return options.sortedWith(compareBy<LotteryBookingOption> {
-            it.lottery.bookingEnd?.seconds ?: Long.MAX_VALUE
-        }.thenBy { it.campsite.name })
+
+        // -----------------------------------------
+        // 2. Retrieve multi-campsite lottery wins
+        // -----------------------------------------
+
+        val multiDocuments = db.collection("multiCampsiteLotteries")
+            .get()
+            .await()
+            .documents
+
+        for (document in multiDocuments) {
+            println("========== MULTI LOTTERY DEBUG ==========")
+            println("Lottery ID: ${document.id}")
+            println("Status: ${document.getString("status")}")
+            println("Entrant ID: $userID")
+            println("Winners: ${document.get("winners")}")
+            println("Assignments: ${document.get("winnerAssignments")}")
+            println("Booking start: ${document.getTimestamp("bookingStartTimestamp")}")
+            println("Booking end: ${document.getTimestamp("bookingEndTimestamp")}")
+
+            if (
+                document.getString("status") != "COMPLETED" ||
+                !document.hasUser("winners", userID) ||
+                bookingPeriodProblem(document, now) != null
+            ) continue
+
+            val bookingID = reservationID(
+                document.id,
+                userID,
+                isMultiLottery = true
+            )
+
+            if (
+                bookingID in usedReservationIDs ||
+                "MULTI/${document.id}" in rejectedLotteryIDs
+            ) continue
+
+            // Find the campsite assigned to this entrant.
+            // Firebase stores assignments as:
+            // campsiteID -> List of entrant IDs
+
+            val assignments = document.get("winnerAssignments") as? Map<*, *>
+
+            val assignedCampsiteID = assignments
+                ?.entries
+                ?.firstOrNull { entry ->
+                    val entrantIDs = entry.value as? List<*>
+                    entrantIDs?.contains(userID) == true
+                }
+                ?.key as? String
+
+            if (assignedCampsiteID.isNullOrBlank()) {
+                println("SKIPPED: No campsite assigned to entrant")
+                continue
+            }
+
+            println("SUCCESS: Entrant assigned to campsite $assignedCampsiteID")
+
+            // Retrieve the actual assigned campsite
+            val campsite = campsites.getById(assignedCampsiteID)
+                ?: run {
+                    println("SKIPPED: Could not find campsite $assignedCampsiteID")
+                    continue
+                }
+
+            println("SUCCESS: Found assigned campsite ${campsite.name}")
+
+                val lottery = WonLotteryOpportunity(
+                    id = document.id,
+                    title = document.getString("groupName")
+                        ?.takeIf { it.isNotBlank() }
+                        ?: "Multi Campsite Lottery",
+                    bookingEnd = document.getTimestamp("bookingEndTimestamp"),
+                    isMultiLottery = true
+                )
+
+                options.add(
+                    LotteryBookingOption(
+                        lottery = lottery,
+                        campsite = campsite
+                    )
+                )
+            }
+
+        // -----------------------------------------
+        // 3. Return one combined booking list
+        // -----------------------------------------
+
+        return options.sortedWith(
+            compareBy<LotteryBookingOption> {
+                it.lottery.bookingEnd?.seconds ?: Long.MAX_VALUE
+            }.thenBy {
+                it.campsite.name
+            }
+        )
     }
+
 
     suspend fun schedule(campsiteID: String): AvailabilitySchedule {
         return readSchedule(db.collection("availabilitySchedules").document(campsiteID).get().await())
@@ -82,21 +215,54 @@ internal class LotteryBookingRepository(
         }
         if (!acceptedRules) throw LotteryBookingProblem("Please accept the campsite rules.")
 
-        val lotteryRef = lotteries.document(lottery.id)
+        val lotteryRef = if (lottery.isMultiLottery) {
+            db.collection("multiCampsiteLotteries").document(lottery.id)
+        } else {
+            lotteries.document(lottery.id)
+        }
         val campsiteRef = db.collection("campsites").document(campsite.id)
         val scheduleRef = db.collection("availabilitySchedules").document(campsite.id)
         val reservationRef = db.collection("reservations")
-            .document(reservationID(lottery.id, user.id))
+            .document(
+                reservationID(
+                    lottery.id,
+                    user.id,
+                    lottery.isMultiLottery
+                )
+            )
         val notificationRef = db.collection("notifications").document()
 
         return db.runTransaction { transaction ->
             val currentLottery = transaction.get(lotteryRef)
-            if (currentLottery.getString("status") != "COMPLETED" ||
-                !currentLottery.hasUser("winners", user.id)) {
-                throw LotteryBookingProblem("This lottery does not have a winning opportunity for you.")
+            if (
+                currentLottery.getString("status") != "COMPLETED" ||
+                !currentLottery.hasUser("winners", user.id)
+            ) {
+                throw LotteryBookingProblem(
+                    "This lottery does not have a winning opportunity for you."
+                )
             }
-            if (campsite.id != currentLottery.campsiteID()) {
-                throw LotteryBookingProblem("This campsite does not belong to this lottery.")
+
+            if (lottery.isMultiLottery) {
+
+                val assignments = currentLottery.get("winnerAssignments") as? Map<*, *>
+
+                val assignedCampsites = assignments?.get(user.id) as? List<*>
+                    ?: emptyList<Any>()
+
+                if (campsite.id !in assignedCampsites.filterIsInstance<String>()) {
+                    throw LotteryBookingProblem(
+                        "This campsite was not assigned to you in this Multi Lottery."
+                    )
+                }
+
+            } else {
+
+                if (campsite.id != currentLottery.campsiteID()) {
+                    throw LotteryBookingProblem(
+                        "This campsite does not belong to this lottery."
+                    )
+                }
             }
 
             val existing = transaction.get(reservationRef).toObject(Reservation::class.java)
@@ -147,17 +313,26 @@ internal class LotteryBookingRepository(
             reservation
         }.await()
     }
-    suspend fun rejectBooking(userID: String, lotteryID: String) {
+    suspend fun rejectBooking(
+        userID: String,
+        lotteryID: String,
+        isMultiLottery: Boolean = false
+    ) {
         if (userID.isBlank() || lotteryID.isBlank()) {
             throw LotteryBookingProblem("Invalid booking information.")
         }
 
-        val rejectionID = reservationID(lotteryID, userID)
+        val rejectionID = reservationID(
+            lotteryID,
+            userID,
+            isMultiLottery
+        )
 
         rejectedBookings.document(rejectionID).set(
             mapOf(
                 "entrantID" to userID,
                 "lotteryID" to lotteryID,
+                "isMultiLottery" to isMultiLottery,
                 "rejectedAt" to Timestamp.now()
             )
         ).await()
@@ -175,8 +350,21 @@ private fun DocumentSnapshot.hasUser(field: String, userID: String): Boolean {
     }
 }
 
-private fun reservationID(lotteryID: String, userID: String): String {
-    return "LOTTERY-" + UUID.nameUUIDFromBytes("$lotteryID/$userID".toByteArray(Charsets.UTF_8))
+private fun reservationID(
+    lotteryID: String,
+    userID: String,
+    isMultiLottery: Boolean = false
+): String {
+
+    val prefix = if (isMultiLottery) {
+        "MULTI-LOTTERY-"
+    } else {
+        "LOTTERY-"
+    }
+
+    return prefix + UUID.nameUUIDFromBytes(
+        "$lotteryID/$userID".toByteArray(Charsets.UTF_8)
+    )
 }
 
 private fun readSchedule(document: DocumentSnapshot): AvailabilitySchedule {

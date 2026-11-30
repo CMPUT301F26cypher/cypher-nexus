@@ -131,7 +131,12 @@ private fun EntrantBookingContent(user: User, onBack: () -> Unit) {
                     if (loaded && options.isEmpty()) {
                         item { Text("No won lotteries are currently available for booking.") }
                     }
-                    items(options, key = { "${it.lottery.id}/${it.campsite.id}" }) { option ->
+                    items(
+                        options,
+                        key = {
+                            "${it.lottery.isMultiLottery}/${it.lottery.id}/${it.campsite.id}"
+                        }
+                    ) { option ->
                         Card(Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text(option.campsite.name, style = MaterialTheme.typography.titleMedium)
@@ -213,8 +218,10 @@ private fun EntrantBookingContent(user: User, onBack: () -> Unit) {
                             runAction {
                                 confirmed = repository.confirm(choice.lottery, user, choice.campsite, start, end, acceptedRules)
                                 // Remove the booked win; other lottery wins remain available.
-                                options = options.filterNot { it.lottery.id == choice.lottery.id }
-                                page = BookingSelectionPage.CONFIRMED
+                                options = options.filterNot {
+                                    it.lottery.id == choice.lottery.id &&
+                                            it.lottery.isMultiLottery == choice.lottery.isMultiLottery
+                                }
                             }
                         },
                             colors = ButtonDefaults.buttonColors(
@@ -298,12 +305,14 @@ private fun EntrantBookingContent(user: User, onBack: () -> Unit) {
 
                         runAction {
                             repository.rejectBooking(
-                                user.id,
-                                choice.lottery.id
+                                userID = user.id,
+                                lotteryID = choice.lottery.id,
+                                isMultiLottery = choice.lottery.isMultiLottery
                             )
 
                             options = options.filterNot {
-                                it.lottery.id == choice.lottery.id
+                                it.lottery.id == choice.lottery.id &&
+                                        it.lottery.isMultiLottery == choice.lottery.isMultiLottery
                             }
 
                             selected = null
