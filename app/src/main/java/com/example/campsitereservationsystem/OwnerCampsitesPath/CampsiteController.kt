@@ -9,11 +9,6 @@
  * We also check that the information entered by the owner
  * is valid before passing it to the repository.
  *
- * Outstanding issues:
- * - We still need to test the date filter with the actual
- *   campsite availability and reservation data.
- * - For now, the date filter only works with days from 1 to 31
- *   and does not support different months or years.
  */
 
 package com.example.campsitereservationsystem.OwnerCampsitesPath

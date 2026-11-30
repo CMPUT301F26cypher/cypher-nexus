@@ -9,9 +9,6 @@
  * We use Google's barcode scanner to get the content
  * of the QR Code and pass it to the corresponding callback.
  *
- * Outstanding issues:
- * - For now, we only display a general error message
- *   if something goes wrong while scanning.
  */
 // US 01.12.01 - View campsite details by scanning the promotional QR code.
 package com.example.campsitereservationsystem.EntrantPath

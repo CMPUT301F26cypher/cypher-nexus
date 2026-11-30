@@ -9,9 +9,6 @@
  * We use the QRCodeManager to generate the QR Code
  * using the campsite ID.
  *
- * Outstanding issues:
- * - For now, the owner can see the QR Code, but we do not
- *   have a button to download or share it directly.
  */
 
 package com.example.campsitereservationsystem.EntrantPath

@@ -9,9 +9,6 @@
  * We also show recently viewed campsites, their ratings
  * and give the entrant the option to join multiple waiting lists.
  *
- * Outstanding issues:
- * - We still need to test the waiting list registration with Firebase.
- * - For now, the dates are limited to May 2027.
  */
 
 // US 01.01.04 - View campsite summary information.
