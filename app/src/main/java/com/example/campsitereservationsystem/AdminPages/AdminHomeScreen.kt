@@ -27,8 +27,21 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Row
 import com.example.campsitereservationsystem.reusableButtons.SignOutButton
 
-/*
-
+/**
+ * Provides main men for admins. Allows admins to access
+ * pages including image gallery, review notifications,
+ * user profiles, campsites, and messages. Sign out and inbox
+ * are also displayed.
+ *
+ * @param onImages - callback for opening image gallery
+ * @param onNotifications - callback for review notifications
+ * @param onProfiles - callback for reviewing user profiles
+ * @param onCampsites - callback for reviewing campsites
+ * @param onMessages - callback for reviewing messages
+ * @param onInbox - callback for opening inbox
+ * @param onEntrantView - callback for opening the entrant view
+ * @param onOwnerView - callback for opening the owner view
+ * @param onSignOut - callback for signing out the current user
  */
 @Composable
 fun AdminHomeScreen(
@@ -51,33 +64,35 @@ fun AdminHomeScreen(
                 .padding(bottom = 80.dp)
                 .verticalScroll(rememberScrollState())
         ) {
-            //BROWSE CAMPSITES
+
+            //Image Gallery
             AdminMenuButtons("Image Gallery") {
                 onImages()
             }
             Spacer(modifier = Modifier.height(25.dp))
 
-            //JOINED LOTTERIES
+            //Review Notifications
             AdminMenuButtons("Review Notifications") {
                 onNotifications()
             }
 
             Spacer(modifier = Modifier.height(25.dp))
 
+            //Review Profiles
             AdminMenuButtons("Review Profiles") {
                 onProfiles()
             }
 
             Spacer(modifier = Modifier.height(25.dp))
 
-            //BOOKING
+            //Review Campsites
             AdminMenuButtons("Review Campsites") {
                 onCampsites()
             }
 
             Spacer(modifier = Modifier.height(25.dp))
 
-            //RESERVATIONS
+            //Review Messages
             AdminMenuButtons("Review Messages") {
                 onMessages()
             }
@@ -134,8 +149,11 @@ fun AdminHomeScreen(
 }
 
 
-/*
-Button creation for Admin Menu screen and its specific formatting
+/**
+ * Creates a reusable navigation button for all admin screens
+ *
+ * @param buttonText - text displayed
+ * @param onClick - callback executed when button is pressed
  */
 @Composable
 fun AdminMenuButtons(

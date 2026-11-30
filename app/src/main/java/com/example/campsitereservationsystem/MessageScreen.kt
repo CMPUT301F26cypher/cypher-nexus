@@ -9,6 +9,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
+/**
+ * Provides a screen for sending messages between entrants and
+ * campsite owners. Also identifies messages sent by owner for
+ * admin message review.
+ *
+ * @param senderID - id of the user sending message
+ * @param receiverID - id of user receiving message
+ * @param receiverName - name os user receiving message
+ * @param isOwnerMessage - tracks if message is sent by owner or entrant
+ */
 @Composable
 fun MessageScreen(
     senderID: String,
@@ -37,10 +47,12 @@ fun MessageScreen(
 
         Spacer(modifier = Modifier.height(15.dp))
 
+        //Displays receiver
         Text("To: $receiverName", fontSize = 20.sp)
 
         Spacer(modifier = Modifier.height(15.dp))
 
+        // Where use writes message
         OutlinedTextField(
             value = message,
             onValueChange = {message = it},
@@ -51,7 +63,7 @@ fun MessageScreen(
         )
 
         Spacer(modifier = Modifier.height(15.dp))
-
+        //Creates message and records notifications in Firestore
         Button(
             onClick = {
                 val notification = Notification(
