@@ -14,7 +14,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -99,22 +98,6 @@ fun OwnerReservationsListScreen(
             ReservationMenuButton("Past") { page = OwnerReservationPage.PAST }
             Spacer(modifier = Modifier.height(25.dp))
             ReservationMenuButton("Cancelled") { page = OwnerReservationPage.CANCELLED }
-
-            // TEMPORARY: will be deleted.
-            Spacer(modifier = Modifier.height(40.dp))
-            TextButton(onClick = {
-                scope.launch {
-                    val message = try {
-                        repository.addTestReservationsForOwner(user)
-                    } catch (e: Exception) {
-                        "Could not add test reservations."
-                    }
-                    Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
-                    refresh++
-                }
-            }) {
-                Text("Add test reservations (TEMP)")
-            }
         }
 
         // Frame 34

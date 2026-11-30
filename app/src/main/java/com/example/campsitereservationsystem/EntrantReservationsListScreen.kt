@@ -15,7 +15,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -31,6 +30,8 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 
 /** The three entrant pages. MENU is Frame 61. */
 private enum class EntrantReservationPage { MENU, ACTIVE, PAST }
@@ -59,6 +60,25 @@ fun EntrantReservationsListScreen(
     var refresh by remember { mutableIntStateOf(0) }
     // The reservation waiting in the "Cancel Reservation?" popup. Null = no popup.
     var toCancel by remember { mutableStateOf<ReservationInfo?>(null) }
+    var reservationDownload by remember {mutableStateOf<ReservationInfo?>(null)}
+    val csvLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("text/csv")
+    ) { uri ->
+        val info = reservationDownload
+
+        if (uri != null && info != null){
+            context.contentResolver.openOutputStream(uri)?.use{
+                it.createCSV(info)
+                Toast.makeText(context, "CSV downloaded", Toast.LENGTH_SHORT).show()
+
+            }
+
+        }
+
+
+        reservationDownload = null
+
+    }
 
     // Back on a list goes to the menu. Back on the menu goes to Entrant Home.
     fun goBack() {
@@ -100,22 +120,6 @@ fun EntrantReservationsListScreen(
             ReservationMenuButton("Active") { page = EntrantReservationPage.ACTIVE }
             Spacer(modifier = Modifier.height(25.dp))
             ReservationMenuButton("Past") { page = EntrantReservationPage.PAST }
-
-            // TEMPORARY: will be deleted.
-            Spacer(modifier = Modifier.height(40.dp))
-            TextButton(onClick = {
-                scope.launch {
-                    val message = try {
-                        repository.addTestReservationsForEntrant(user)
-                    } catch (e: Exception) {
-                        "Could not add test reservations."
-                    }
-                    Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
-                    refresh++
-                }
-            }) {
-                Text("Add test reservations (TEMP)")
-            }
         }
 
         // Frame 62
@@ -132,6 +136,10 @@ fun EntrantReservationsListScreen(
                         onMessageOwner(info)
                     }
                     ReservationSmallButton("Cancel Reservation") { toCancel = info }
+                    ReservationSmallButton("Download CSV") {
+                        reservationDownload = info
+                        csvLauncher.launch("Reservation-${info.reservation.reservationID}.csv")
+                    }
                 }
             }
         }
@@ -141,10 +149,20 @@ fun EntrantReservationsListScreen(
             ReservationListBody(
                 loading = loading,
                 error = error,
-                list = ReservationLists.past(reservations, today),
+                list = ReservationLists.past(reservations, today) +
+                ReservationLists.cancelled(reservations),
                 emptyText = "You have no past reservations."
             ) { info ->
-                ReservationCard(info = info, showEntrantName = false)
+                ReservationCard(info = info, showEntrantName = false) {
+                    if (info.reservation.status == ReserveStatus.CANCELLED) {
+                        ReservationSmallButton("Download Cancellation CSV") {
+                            reservationDownload = info
+                            csvLauncher.launch(
+                                "Cancellation-${info.reservation.reservationID}.csv"
+                            )
+                        }
+                    }
+                }
             }
         }
     }
