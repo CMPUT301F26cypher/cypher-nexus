@@ -351,11 +351,30 @@ fun CampsiteApp() {
 
         //Entrant Profile page
         composable(ENTRANT_PROFILE) { page ->
-            EntrantProfileScreen(
-                onBack = {
-                    navController.closePage(page)
+            val user = signedInCamper
+
+            if (user != null) {
+                ProfileScreen(
+                    user = user,
+                    imageRepo = imageRepository,
+                    onSave = { updated ->
+                        userRepository.updateUser(updated)
+                        signedInCamper = updated
+                    },
+                    onDelete = {
+                        userRepository.delete(user) {
+                            signOut()
+                        }
+                    },
+                    onBack = {
+                        navController.closePage(page)
+                    }
+                )
+            } else {
+                LaunchedEffect(Unit) {
+                    signOut()
                 }
-            )
+            }
         }
 
         //*****************************OWNER_SCREEN AND SUBSEQUENT PAGES************************
