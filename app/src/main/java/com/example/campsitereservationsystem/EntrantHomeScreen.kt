@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import com.example.campsitereservationsystem.reusableButtons.InboxButton
+import com.example.campsitereservationsystem.reusableButtons.SignOutButton
 
 /*
 
@@ -38,7 +39,8 @@ fun EntrantHomeScreen(
     onEntrantReservations: () -> Unit,
     onQRScan: () -> Unit,
     onEntrantProfile: () -> Unit,
-    onInbox: () -> Unit
+    onInbox: () -> Unit,
+    onSignOut: () -> Unit
 ) {
     Box(modifier = Modifier.fillMaxSize()) {
         Column(
@@ -83,9 +85,16 @@ fun EntrantHomeScreen(
                 onEntrantProfile()
             }
         }
+        SignOutButton(
+            onClick = onSignOut,
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .padding(16.dp)
+        )
+
         InboxButton(
             onClick = onInbox,
-            modifier =  Modifier
+            modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .padding(16.dp)
         )
