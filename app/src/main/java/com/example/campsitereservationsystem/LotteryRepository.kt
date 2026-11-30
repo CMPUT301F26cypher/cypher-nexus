@@ -256,7 +256,13 @@ class LotteryRepository {
                 if (document.exists()) {
                     val lottery = document.toObject(
                         Lottery::class.java
-                    )
+                    )?.apply {
+                        registrationStartTimestamp = registrationStartTimestamp
+                            ?: document.getTimestamp("startTimestamp")
+
+                        registrationEndTimestamp = registrationEndTimestamp
+                            ?: document.getTimestamp("endTimestamp")
+                    }
 
                     onResult(lottery)
 
