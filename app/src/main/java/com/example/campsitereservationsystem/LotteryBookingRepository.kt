@@ -87,6 +87,7 @@ internal class LotteryBookingRepository(
         val scheduleRef = db.collection("availabilitySchedules").document(campsite.id)
         val reservationRef = db.collection("reservations")
             .document(reservationID(lottery.id, user.id))
+        val notificationRef = db.collection("notifications").document()
 
         return db.runTransaction { transaction ->
             val currentLottery = transaction.get(lotteryRef)
@@ -131,6 +132,18 @@ internal class LotteryBookingRepository(
                 "bookedDates" to (availability.bookedDates + nights).sorted()
             ))
             transaction.set(reservationRef, reservation)
+            reservation
+
+            // Reservation Confirmation Notification
+            val notification = Notification(
+                notifID = notificationRef.id,
+                senderID = campsite.ownerId,
+                receiverID = user.id,
+                message= "Your reservation at ${campsite.name} " +
+                        "from $checkIn to $checkOut has been confirmed.",
+                timestamp = System.currentTimeMillis()
+            )
+            transaction.set(notificationRef, notification)
             reservation
         }.await()
     }
