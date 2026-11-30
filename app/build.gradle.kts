@@ -85,4 +85,8 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.8.1")
 
     implementation("androidx.work:work-runtime-ktx:$2.12.0")
+
+    //MAPBOX
+    implementation("com.mapbox.maps:android-ndk27:11.36.0")
+    implementation("com.mapbox.extension:maps-compose-ndk27:11.36.0")
 }

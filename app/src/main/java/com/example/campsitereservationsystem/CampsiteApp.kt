@@ -487,9 +487,7 @@ fun CampsiteApp() {
                 onProfiles = {navController.openPage(page, ADMIN_PROFILES)},
                 onCampsites = {navController.openPage(page, ADMIN_CAMPSITES)},
                 onMessages = {},
-                onInbox = {}
-                onMessages = {},
-                onInbox = {navController.openPage(page, INBOX)}
+                onInbox = {navController.openPage(page, INBOX)},
             )
         }
 
@@ -551,6 +549,7 @@ fun CampsiteApp() {
         composable(ADMIN_CAMPSITES) { page ->
             AdminCampsiteBrowseScreen(
                 load = { campsiteRepository.getAll() },
+                onViewDetails = { c -> navController.openPage(page, siteRoute(ADMIN_DETAILS_ROUTE,c.id)) },
                 onRemoveCampsite = { c -> campsiteRepository.delete(c.id) },
                 onRemoveOwner = { ownerId -> userRepository.deleteByOwnerId(ownerId) },
                 loadReviews = { id -> reviewRepository.getReviewsByCampsite(id) },

@@ -42,6 +42,7 @@ import com.example.campsitereservationsystem.review.Review
 @Composable
 fun AdminCampsiteBrowseScreen(
     load: suspend () -> List<Campsite>,
+    onViewDetails: (Campsite) -> Unit = {},
     onRemoveCampsite: suspend (Campsite) -> Unit = {},
     onRemoveOwner: (String) -> Unit = {},
     loadReviews: suspend (String) -> List<Review> = { emptyList() },
@@ -139,6 +140,9 @@ fun AdminCampsiteBrowseScreen(
                             Text("Max Occupancy: ${campsite.maxOccupancy}")
                             Text("Description: ${campsite.description}")
                             Row {
+                                OutlinedButton(onClick = {
+                                    onViewDetails(campsite)
+                                }) { Text("View Details") }
                                 OutlinedButton(onClick = {
                                     reviewing = campsite
                                 }) { Text("Reviews") }

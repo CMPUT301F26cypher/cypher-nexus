@@ -51,6 +51,7 @@ internal const val TEMP_PICK_FOR_LOTTERY_ROUTE = "temp_pick_for_lottery"
 
 internal const val BROWSE_CAMPSITES_ROUTE = "browse_campsites"
 
+internal const val ADMIN_DETAILS_ROUTE = "admin_campsite_details"
 private const val ADD_CAMPSITE_ROUTE = "add_campsite"
 private const val EDIT_CAMPSITE_ROUTE = "edit_campsite"
 private const val OWNER_DETAILS_ROUTE = "owner_details"
@@ -123,6 +124,23 @@ internal fun NavGraphBuilder.campsiteRoutes(
             CampsiteFormPage(campsiteController, ownerId, ownerSites, site, goBack)
         }
     }
+
+    // Viewing campsite details in read-only mode for Admins
+    composable("$ADMIN_DETAILS_ROUTE/{$CAMPSITE_ID}", arguments = campsiteArguments) { page ->
+        val goBack = { navController.closePage(page) }
+        CampsitePage(page, campsiteRepository, null, goBack) { site ->
+            EntrantCampsiteDetailsScreen(
+                user = currentUser,
+                campsite = site,
+                reviewRepository = reviewRepository,
+                onJoinWaitingList = {},
+                onWriteReview = {},
+                onViewMap = {},
+                onBack = goBack,
+            )
+        }
+    }
+
 
     composable("$OWNER_DETAILS_ROUTE/{$CAMPSITE_ID}", arguments = campsiteArguments) { page ->
         val goBack = { navController.closePage(page) }
@@ -291,6 +309,7 @@ internal fun NavGraphBuilder.campsiteRoutes(
                         siteRoute(WRITE_REVIEW_ROUTE, site.id)
                     )
                 },
+                onViewMap = {},
                 onBack = goBack
             )
         }
