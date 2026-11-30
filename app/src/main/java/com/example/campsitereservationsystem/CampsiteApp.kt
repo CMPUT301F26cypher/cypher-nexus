@@ -196,6 +196,8 @@ fun CampsiteApp() {
         LotteryDetailsRepository()
     }
 
+    val bannedUsers = remember { BannedUsersRepository() }
+
 
     // Cleaning up the user listener when CampsiteApp leaves composition.
     DisposableEffect(userRepository) {
@@ -960,6 +962,7 @@ fun CampsiteApp() {
 
         composable(ADMIN_PROFILES){ page ->
             AdminProfileReview(
+                currentUserId = currentUser.id,
                 onViewProfile = { user ->
                     selectedUser = user
                     navController.openPage(page, ADMIN_PROFILE_DETAILS)
@@ -972,6 +975,15 @@ fun CampsiteApp() {
 
         composable(ADMIN_PROFILE_DETAILS){ page ->
             val user = selectedUser
+            var banRequest by remember { mutableStateOf<User?>(null) }
+
+            // Runs when the admin confirms a delete, which bans and deletes the user profile
+            LaunchedEffect(banRequest) {
+                val target = banRequest ?: return@LaunchedEffect
+                bannedUsers.banAndDelete(target)
+                banRequest = null
+                navController.closePage(page)
+            }
 
             if (user != null){
                 val adminUserRepo = remember{ UserRepository() }
@@ -981,7 +993,7 @@ fun CampsiteApp() {
                     imageRepo = imageRepository,
                     onSave = {},
                     onDelete = {
-                        adminUserRepo.banAndDelete(user) {
+                        adminUserRepo.delete(user) {
                             selectedUser = null
                             navController.closePage(page)
                         }
@@ -998,8 +1010,9 @@ fun CampsiteApp() {
         composable(ADMIN_CAMPSITES) { page ->
             AdminCampsiteBrowseScreen(
                 load = { campsiteRepository.getAll() },
+                onViewDetails = { c -> navController.openPage(page, siteRoute(ADMIN_DETAILS_ROUTE,c.id)) },
                 onRemoveCampsite = { c -> campsiteRepository.delete(c.id) },
-                onRemoveOwner = { ownerId -> userRepository.deleteByOwnerId(ownerId) },
+                onRemoveOwner = { ownerId -> bannedUsers.removeOwner(ownerId) },
                 loadReviews = { id -> reviewRepository.getReviewsByCampsite(id) },
                 onRemoveReview = { r -> reviewRepository.deleteReview(r.id) },
                 onRemoveRating = { r -> reviewRepository.removeRating(r.id) },
