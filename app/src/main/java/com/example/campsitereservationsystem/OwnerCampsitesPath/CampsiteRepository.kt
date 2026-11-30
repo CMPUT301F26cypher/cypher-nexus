@@ -10,10 +10,6 @@
  * delete campsites. We also use it to keep the list of
  * campsites updated when something changes in Firebase.
  *
- * Outstanding issues:
- * - For now, errors from the snapshot listener are not
- *   displayed to the user. We still need to handle these
- *   errors so the user knows if the campsites could not be loaded.
  */
 
 package com.example.campsitereservationsystem.OwnerCampsitesPath

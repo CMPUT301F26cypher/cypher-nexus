@@ -9,10 +9,6 @@
  * for each campsite. When the entrant scans it, we get
  * the campsite ID so we can find the corresponding campsite.
  *
- * Outstanding issues:
- * - For now, we only check the prefix and make sure the ID
- *   is not empty. We check if the campsite actually exists
- *   outside this class.
  */
 
 package com.example.campsitereservationsystem.EntrantPath

@@ -9,11 +9,6 @@
  *
  * We also ask the owner for confirmation before deleting
  * a campsite so they do not delete one by accident.
- *
- * Outstanding issues:
- * - For now, the Booking button is ready, but we still
- *   need to connect it to the booking functionality.
- *   The button is disabled until we pass the callback.
  */
 // US 02.03.01 - View a list of owned campsites.
 package com.example.campsitereservationsystem.OwnerCampsitesPath

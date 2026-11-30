@@ -9,10 +9,6 @@
  *
  * We also have a button that takes the owner to the QR Code
  * screen so they can promote their campsite to other users.
- *
- * Outstanding issues:
- * - For now, we do not display the campsite image,
- *   rules and policies or tags on this screen.
  */
 // US 02.01.04 - View campsite details as an owner.
 package com.example.campsitereservationsystem.OwnerCampsitesPath
