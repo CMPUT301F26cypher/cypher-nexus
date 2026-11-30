@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
@@ -57,6 +58,10 @@ fun AdminCampsiteBrowseScreen(
 
     var message by remember { mutableStateOf<String?>(null) }
     var toRemove by remember { mutableStateOf<Pair<Campsite, Boolean>?>(null) }
+
+    // 1 button to remove a campsite or owner, and then the Admin has to choose which one
+    var choosing by remember { mutableStateOf<Campsite?>(null) }
+
     var request by remember { mutableStateOf<Pair<Campsite, Boolean>?>(null) }
     var reviewing by remember { mutableStateOf<Campsite?>(null) }  // campsite whose reviews are open
 
@@ -143,20 +148,47 @@ fun AdminCampsiteBrowseScreen(
                                 OutlinedButton(onClick = {
                                     onViewDetails(campsite)
                                 }) { Text("View Details") }
+                                Spacer(Modifier.width(8.dp))
                                 OutlinedButton(onClick = {
                                     reviewing = campsite
                                 }) { Text("Reviews") }
-                                OutlinedButton(onClick = {
-                                    toRemove = Pair(campsite, false)
-                                }) { Text("Remove Campsite") }
-                                OutlinedButton(onClick = {
-                                    toRemove = Pair(campsite, true)
-                                }) { Text("Remove Owner") }
                             }
+                            OutlinedButton(onClick = {
+                                choosing = campsite
+                            }) { Text("Remove Owner/Campsite") }
+                            /*OutlinedButton(onClick = {
+                                toRemove = Pair(campsite, false)
+                            }) { Text("Remove Campsite") }
+                            OutlinedButton(onClick = {
+                                toRemove = Pair(campsite, true)
+                            }) { Text("Remove Owner") }
+
+                             */
                         }
                     }
                 }
             }
+        }
+
+        choosing?.let { campsite ->
+            AlertDialog(
+                onDismissRequest = { choosing = null },
+                title = { Text("Remove owner or campsite?") },
+                text = { Text("Select one.")},
+                confirmButton = {
+                    Column {
+                        TextButton(onClick = {
+                            toRemove = Pair(campsite, false)
+                            choosing = null
+                        }) { Text("Remove campsite") }
+                        TextButton(onClick = {
+                            toRemove = Pair(campsite, true)
+                            choosing = null
+                        }) { Text("Remove owner") }
+                    }
+                },
+                dismissButton = { TextButton(onClick = { choosing = null }) { Text("Cancel") } }
+            )
         }
 
         toRemove?.let { (campsite, ownerOnly) ->
