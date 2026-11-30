@@ -1,4 +1,3 @@
-
 package com.example.campsitereservationsystem
 
 import androidx.activity.compose.BackHandler
@@ -12,6 +11,25 @@ import androidx.compose.ui.unit.dp
 import java.time.YearMonth
 import com.example.campsitereservationsystem.OwnerCampsitesPath.Campsite
 
+
+/**
+ * This screen loads and displays the booking availability schedule
+ * for a campsite owned by the current owner.
+ *
+ * The function retrieves the campsite's availability information
+ * using the availability repository.
+ *
+ * While the information is loading, a progress indicator is displayed.
+ * If the information cannot be retrieved, an error message and
+ * a button to return to the previous screen are displayed.
+ *
+ * Once the schedule is successfully loaded, the owner is taken to
+ * the read-only booking calendar.
+ *
+ * @param campsite The campsite whose booking availability will be displayed.
+ * @param repository Repository used to retrieve the campsite's availability schedule.
+ * @param onBack Called when the owner wants to return to the previous screen.
+ */
 @Composable
 fun OwnerViewBookingPage(
     campsite: Campsite,
@@ -91,6 +109,27 @@ fun OwnerViewBookingPage(
  */
 
 
+/**
+ * This screen displays a read-only calendar showing the availability
+ * and booked dates for a campsite owned by the current owner.
+ *
+ * The calendar uses different styles to distinguish between dates:
+ * - Green outline indicates dates available for booking.
+ * - Solid green indicates dates that have already been booked.
+ * - Faded indicates dates that have passed.
+ * - Normal indicates dates that are neither available nor booked.
+ *
+ * The owner can navigate between months to view the campsite's
+ * booking schedule but cannot select or modify any dates.
+ *
+ * A calendar legend is also displayed to explain the meaning
+ * of the different date styles.
+ *
+ * @param campsite The campsite whose booking schedule will be displayed.
+ * @param schedule The availability schedule containing available
+ * dates, booked dates and the first date to display.
+ * @param onBack Called when the owner wants to return to the previous screen.
+ */
 @Composable
 fun OwnerViewBooking(
     campsite: Campsite,

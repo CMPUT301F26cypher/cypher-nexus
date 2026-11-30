@@ -13,6 +13,20 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
+
+/**
+ * This screen displays all the invitations sent by the campsite owner.
+ *
+ * It retrieves the owner's sent invitations from the invite repository
+ * and groups invitations belonging to the same offer together.
+ * It also displays a loading indicator while invitations are being retrieved
+ * and a message if the owner has not sent any invitations.
+ *
+ * @param user The currently logged-in user.
+ * @param inviteRepository The repository used to retrieve sent invitations.
+ * @param userRepository The repository used to retrieve recipient information.
+ * @param onBack Called when the owner wants to return to the previous screen.
+ */
 @Composable
 fun OwnerMyOffers(
     user: User?,
@@ -110,6 +124,17 @@ fun OwnerMyOffers(
 }
 
 
+
+/**
+ * This composable displays an individual invitation sent to another campsite owner.
+ *
+ * It retrieves the recipient owner's name using the user repository
+ * and displays the campsite name, location, recipient name and invitation status.
+ * The invitation status is displayed with a colour corresponding to its state.
+ *
+ * @param invite The invitation whose information will be displayed.
+ * @param userRepository The repository used to retrieve the recipient owner's information.
+ */
 @Composable
 fun SentInviteCard(
     invite: MultiLotteryInvite,
@@ -177,6 +202,18 @@ fun SentInviteCard(
         }
     }
 }
+
+/**
+ * This composable displays a group of invitations belonging to the same offer.
+ *
+ * It displays the campsite name, followed by individual invitation cards
+ * for each invited owner. It also calculates and displays the total number
+ * of accepted, rejected and pending invitations in the group.
+ *
+ * @param groupId The ID used to identify the invitation group.
+ * @param invites The list of invitations belonging to this group.
+ * @param userRepository The repository used to retrieve recipient information.
+ */
 @Composable
 fun InviteGroupCard(
     groupId: String,

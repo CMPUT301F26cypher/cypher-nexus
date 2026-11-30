@@ -38,6 +38,27 @@ import com.example.campsitereservationsystem.OwnerCampsitesPath.CampsiteReposito
 import com.google.firebase.Timestamp
 
 
+
+/**
+ * This screen allows a campsite owner to select a campsite for a lottery.
+ *
+ * It retrieves the owner's active multi-owner invitations and checks
+ * existing lotteries to determine which campsites are available.
+ * Campsites involved in pending or accepted multi-owner invitations,
+ * or with an active booking period, are excluded from the selection.
+ *
+ * The owner can either select a campsite for a regular lottery or
+ * initiate a multi-owner lottery.
+ *
+ * @param user The currently logged-in user.
+ * @param campsiteRepository The repository used to manage campsite information.
+ * @param campsitesWithoutLotteries The campsites initially available for lottery creation.
+ * @param lotteryRepository The repository used to retrieve existing lotteries.
+ * @param inviteRepository The repository used to retrieve multi-owner invitations.
+ * @param onSelect Called when the owner selects a campsite for a regular lottery.
+ * @param onSelectMulti Called when the owner selects a campsite for a multi-owner lottery.
+ * @param onBack Called when the owner wants to return to the previous screen.
+ */
 @Composable
 fun OwnerLotteryPickACampsiteScreen(
     user: User?,
@@ -157,7 +178,18 @@ fun OwnerLotteryPickACampsiteScreen(
 }
 
 
-//the function that defines what the entries for a campsite on the list looks like
+/**
+ * This composable displays a campsite as a card in the campsite selection list.
+ *
+ * The card displays the campsite's name and location, along with two buttons
+ * that allow the owner to select the campsite for either a regular lottery
+ * or a multi-owner lottery.
+ *
+ * @param name The name of the campsite.
+ * @param location The location of the campsite.
+ * @param onSelect Called when the owner selects the campsite for a regular lottery.
+ * @param onSelectMulti Called when the owner selects the campsite for a multi-owner lottery.
+ */
 @Composable
 fun PickACampsiteCards(
     name: String,
@@ -211,6 +243,16 @@ fun PickACampsiteCards(
     }
 }
 
+
+/**
+ * This composable creates a reusable button for the campsite selection cards.
+ *
+ * It displays the provided button text and executes the supplied callback
+ * when the button is clicked.
+ *
+ * @param text The text displayed inside the button.
+ * @param onClick The action performed when the button is clicked.
+ */
 @Composable
 fun PickACampsiteButtons(
     text: String,

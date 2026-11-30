@@ -24,7 +24,21 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.example.campsitereservationsystem.reusableButtons.SignOutButton
 
-
+/**
+ * This screen displays the multi-owner lottery options available to the campsite owner.
+ *
+ * It provides navigation to three different sections:
+ * - Active Multi Lotteries: View existing multi-owner lottery groups.
+ * - My Offers: View offers sent by the current owner.
+ * - Others Offers: View offers received from other campsite owners.
+ *
+ * A Back button allows the owner to return to the previous screen.
+ *
+ * @param onMultiLotteries Called when the owner selects Active Multi Lotteries.
+ * @param onMyOffers Called when the owner selects My Offers.
+ * @param onOthersOffers Called when the owner selects Others Offers.
+ * @param onBack Called when the owner wants to return to the previous screen.
+ */
 @Composable
 fun OwnerMultiOptions(
     onMultiLotteries: () -> Unit,
