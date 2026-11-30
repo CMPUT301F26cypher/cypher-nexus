@@ -48,6 +48,7 @@ fun OwnerAvailabilityScreen(
     campsite: Campsite,
     repository: AvailabilityRepository,
     isUpdate: Boolean = false,
+    groupId: String? = null,
     onConfirmed: () -> Unit,
     onCancel: () -> Unit
 ) {
@@ -98,15 +99,28 @@ fun OwnerAvailabilityScreen(
             errorMessage = problem
             return
         }
-
         saving = true
-        repository.saveAvailableDates(campsite.id, schedule.availableDates) { saved ->
+        val saveOperation: (Boolean) -> Unit = { saved ->
             saving = false
             if (saved) {
                 onConfirmed()
             } else {
-                errorMessage = "The dates could not be saved. Check your connection and try again."
+                errorMessage =
+                    "The dates could not be saved. Check your connection and try again."
             }
+        }
+        if (groupId != null) {
+            repository.saveAvailableDates(
+                groupId,
+                schedule.availableDates,
+                saveOperation
+            )
+        } else {
+            repository.saveAvailableDates(
+                campsite.id,
+                schedule.availableDates,
+                saveOperation
+            )
         }
     }
 

@@ -78,6 +78,7 @@ internal fun NavGraphBuilder.campsiteRoutes(
     campsiteController: com.example.campsitereservationsystem.OwnerCampsitesPath.CampsiteController,
     reservationRepository: ReservationRepository,
     availabilityRepository: AvailabilityRepository,
+    multiCampsiteLotteryRepository: MultiCampsiteLotteryRepository,
     ownerId: String,
     ownerSites: MutableList<Campsite>,
     recentlyViewedIds: MutableList<String>,
@@ -270,6 +271,7 @@ internal fun NavGraphBuilder.campsiteRoutes(
                 user = currentUser,
                 campsite = site,
                 reviewRepository = reviewRepository,
+                MultiCampsiteLotteryRepository = multiCampsiteLotteryRepository,
 
                 // Here we register the entrant in this waiting list
                 onJoinWaitingList = join@{

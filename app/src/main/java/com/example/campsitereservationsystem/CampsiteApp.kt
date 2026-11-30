@@ -96,6 +96,10 @@ private const val OWNER_OTHERS_OFFERS = "owner_others_offers"
 //**********Multi Owner Lotteries buttons **********
 private const val OWNER_MULTI_LOTTERIES = "owner_multi_lotteries"
 
+private const val OWNER_MULTI_AVAILABILITY = "owner_multi_availability"
+
+private const val OWNER_MULTI_DETAILS = "owner_multi_details"
+
 private const val OWNER_PARTICIPANTS_LOTTERY = "owner_participants_lottery"
 
 private const val OWNER_RESERVATIONS = "owner_reservations"
@@ -158,6 +162,10 @@ fun CampsiteApp() {
         mutableStateOf<Campsite?>(null)
     }
 
+    var selectedMultiCampsites by remember {
+        mutableStateOf<List<Campsite>>(emptyList())
+    }
+
     var selectedLottery by remember {
         mutableStateOf<Lottery?>(null)
     }
@@ -170,8 +178,19 @@ fun CampsiteApp() {
         mutableStateOf(false)
     }
 
+    var selectedMultiLotteryInvites by remember {
+        mutableStateOf<List<MultiLotteryInvite>>(emptyList())
+    }
 
     var selectedUser by remember{mutableStateOf<User?>(null)}
+
+    var creatingMultiLottery by remember {
+        mutableStateOf(false)
+    }
+
+    val multiCampsiteLotteryRepository = remember {
+        MultiCampsiteLotteryRepository()
+    }
 
     val lotteryDetailsRepository = remember {
         LotteryDetailsRepository()
@@ -293,6 +312,7 @@ fun CampsiteApp() {
             campsiteRepository = campsiteRepository,
             campsiteController = campsiteController,
             reservationRepository = reservationRepository,
+            multiCampsiteLotteryRepository = multiCampsiteLotteryRepository,
             availabilityRepository = availabilityRepository,
             ownerId = signedInCamper?.id ?: deviceId,
             ownerSites = ownerSites,
@@ -472,6 +492,7 @@ fun CampsiteApp() {
                 onSelect = { campsite ->
                     // Remember which campsite the owner selected.
                     selectedCampsite = campsite
+                    creatingMultiLottery = false
 
                     // Open the Lottery Details screen.
                     navController.openPage(page, OWNER_AVAILABILITY)
@@ -499,10 +520,68 @@ fun CampsiteApp() {
             )
         }
 
-        composable (OWNER_MULTI_LOTTERIES){page ->
+        composable(OWNER_MULTI_LOTTERIES) { page ->
+
             OwnerMultiLotteries(
-                onBack = { navController.openPage(page, OWNER_MULTI_OPTIONS) }
+                user = currentUser,
+                inviteRepository = multiLotteryInviteRepository,
+
+                onCreateLottery = { group ->
+
+                    selectedMultiLotteryInvites = group
+
+                    coroutineScope.launch {
+
+                        val allCampsites = campsiteRepository.getAll()
+
+                        selectedMultiCampsites = allCampsites.filter { campsite ->
+                            group.any { invite ->
+                                invite.campsiteId == campsite.id
+                            }
+                        }
+
+                        if (selectedMultiCampsites.isNotEmpty()) {
+                            navController.openPage(
+                                page,
+                                OWNER_MULTI_AVAILABILITY
+                            )
+                        }
+                    }
+                },
+
+                onBack = {
+                    navController.openPage(page, OWNER_MULTI_OPTIONS)
+                }
             )
+        }
+
+        composable(OWNER_MULTI_AVAILABILITY) { page ->
+
+            val campsite = selectedMultiCampsites.firstOrNull()
+            val groupId = selectedMultiLotteryInvites.firstOrNull()?.groupId
+
+            if (campsite != null && groupId != null) {
+                OwnerAvailabilityScreen(
+                    campsite = campsite,
+                    repository = availabilityRepository,
+                    groupId = groupId,
+                    onConfirmed = {
+                        creatingMultiLottery = true
+
+                        navController.openPage(
+                            page,
+                            OWNER_REGISTER_LOTTERY
+                        )
+                    },
+                    onCancel = {
+                        navController.openPage(page,OWNER_MULTI_LOTTERIES )
+                    }
+                )
+            } else {
+                LaunchedEffect(Unit) {
+                    navController.closePage(page)
+                }
+            }
         }
 
         composable(OWNER_MY_OFFERS) { page ->
@@ -588,6 +667,7 @@ fun CampsiteApp() {
                     campsite = campsite,
                     repository = availabilityRepository,
                     onConfirmed = {
+                        creatingMultiLottery = false
                         // Frame 24: continue to Lottery Details.
                         navController.openPage(page, OWNER_REGISTER_LOTTERY)
                     },
@@ -602,23 +682,72 @@ fun CampsiteApp() {
         }
 
         composable(OWNER_REGISTER_LOTTERY) { page ->
-            val campsite = selectedCampsite
 
-            if (campsite != null) {
+            val campsite = selectedCampsite
+            val multiCampsite = selectedMultiCampsites.firstOrNull()
+
+            if (creatingMultiLottery && multiCampsite != null) {
+
                 OwnerAddLotteryScreen(
-                    campsite = campsite,
+
+                    campsite = multiCampsite,
+
                     lotteryRepository = lotteryRepository,
+
                     repository = lotteryDetailsRepository,
+
+                    multiLotteryRepository = multiCampsiteLotteryRepository,
+
+                    multiGroupId = selectedMultiLotteryInvites
+                        .firstOrNull()?.groupId,
+
+                    multiGroupName = selectedMultiLotteryInvites
+                        .firstOrNull()?.groupName ?: "Multi Owner Lottery",
+
+                    multiCampsites = selectedMultiCampsites,
+
+                    onSaved = {
+                        creatingMultiLottery = false
+
+                        navController.openPage(
+                            page,
+                            OWNER_MULTI_LOTTERIES
+                        )
+                    },
+
+                    onCancel = {
+                        navController.openPage(
+                            page,
+                            OWNER_MULTI_AVAILABILITY
+                        )
+                    }
+                )
+
+            } else if (campsite != null) {
+
+                // Original ordinary lottery creation.
+                OwnerAddLotteryScreen(
+
+                    campsite = campsite,
+
+                    lotteryRepository = lotteryRepository,
+
+                    repository = lotteryDetailsRepository,
+
                     onSaved = {
                         navController.openPage(page, OWNER_LOTTERIES)
                     },
+
                     onCancel = {
                         navController.openPage(page, OWNER_PICK_LOTTERY)
                     }
                 )
+
             } else {
-                // No campsite selected; return to the previous screen.
-                navController.closePage(page)
+
+                LaunchedEffect(Unit) {
+                    navController.closePage(page)
+                }
             }
         }
 
@@ -661,6 +790,7 @@ fun CampsiteApp() {
                         isUpdate = true,
 
                         onConfirmed = {
+                            creatingMultiLottery = false
                             editingAvailability = false
                             // Show the final Lottery Details screen.
                             // See note below about preserving the edited values.

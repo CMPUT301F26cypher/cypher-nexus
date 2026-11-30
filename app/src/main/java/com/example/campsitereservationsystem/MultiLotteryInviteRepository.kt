@@ -7,7 +7,6 @@ import kotlinx.coroutines.tasks.await
 import java.util.UUID
 
 class MultiLotteryInviteRepository {
-
     private val db = Firebase.firestore
     private val invitesRef = db.collection("multiLotteryInvites")
 
@@ -162,6 +161,50 @@ class MultiLotteryInviteRepository {
         } catch (e: Exception) {
             println("Error responding to invitation: ${e.message}")
             false
+        }
+    }
+    suspend fun getActiveAcceptedGroups(
+        ownerId: String
+    ): List<List<MultiLotteryInvite>> {
+
+        if (ownerId.isBlank()) return emptyList()
+
+        return try {
+            val sentInvites = getSentInvites(ownerId)
+
+            val groups = sentInvites.groupBy { it.groupId }
+
+            val activeGroups = mutableListOf<List<MultiLotteryInvite>>()
+
+            for ((groupId, _) in groups) {
+
+                if (groupId.isBlank()) continue
+
+                val allGroupInvites = invitesRef
+                    .whereEqualTo("groupId", groupId)
+                    .get()
+                    .await()
+                    .documents
+                    .mapNotNull { document ->
+                        document.toObject(
+                            MultiLotteryInvite::class.java
+                        )?.copy(id = document.id)
+                    }
+
+                // Only activate the group when EVERY invitation is accepted.
+                if (
+                    allGroupInvites.isNotEmpty() &&
+                    allGroupInvites.all { it.status == "ACCEPTED" }
+                ) {
+                    activeGroups.add(allGroupInvites)
+                }
+            }
+
+            activeGroups
+
+        } catch (e: Exception) {
+            println("Error retrieving active multi lotteries: ${e.message}")
+            emptyList()
         }
     }
 }
