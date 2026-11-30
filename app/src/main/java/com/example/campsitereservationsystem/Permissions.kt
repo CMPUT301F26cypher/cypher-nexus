@@ -1,5 +1,8 @@
 package com.example.campsitereservationsystem
 
+/**
+ * Mostly used for test cases
+ */
 class Permissions {
     private val allowedActions: Map<Role, Set<Action>> = mapOf(
         Role.ENTRANT to setOf(

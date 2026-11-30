@@ -11,21 +11,23 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
-/*
-    CreateAccountScreen:
-    Create account shows up AFTER the user has read the app
-    policy and guidelines.
-    Collects the user's name, email, phone, and password.
-    Users can select what role they want to sign up as (entrant or owner).
 
-    onGoToLogin() and error are used in elizScreenTesting.
-
-    NOTE: Password is not stored in firebase YET.
-    Will work on a safe way to store it after the halfway point.
-
-
-*/
-
+/**
+ * CreateAccountScreen:
+ *     Create account shows up AFTER the user has read the app
+ *     policy and guidelines.
+ *     Collects the user's name, email, phone, and password.
+ *     Users can select what role they want to sign up as (entrant or owner).
+ *
+ *     onGoToLogin() and error are used in elizScreenTesting.
+ *
+ *     NOTE: Password is not stored in firebase YET.
+ *     Will work on a safe way to store it after the halfway point.
+ *
+ *     @param onGoToLogin: Callback to go to the login screen.
+ *     @param onCreate: Callback to create the account.
+ *     @param error: Error message to display.
+ */
 @Composable
 fun CreateAccountScreen(
     error: String? = null,

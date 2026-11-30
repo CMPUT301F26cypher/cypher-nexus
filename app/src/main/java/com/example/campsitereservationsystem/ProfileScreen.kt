@@ -31,18 +31,21 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.ui.graphics.Color
 
-/*
-    ProfileScreen.kt
-
-    Lets a user edit their name, email, and phone number. US 01.07.03
-    Also lets them delete their account. US 01.08.01
-    Also lets them add, change or remove their profile photo. US 01.08.02
-    Admins can also give themselves the owner role. US 03.11.01
-
-    NOTE: Does not check if an edited email is unique.
-    Deleting a profile might not remove it from the waitlist.
-    ImageRepository does not report failed photo saves.
- */
+/**
+ * ProfileScreen.kt
+ *
+ *     Lets a user edit their name, email, and phone number. US 01.07.03
+ *     Also lets them delete their account. US 01.08.01
+ *     Also lets them add, change or remove their profile photo. US 01.08.02
+ *     Admins can also give themselves the owner role. US 03.11.01
+ *
+ *     @param user: User to edit.
+ *     @param imageRepo: ImageRepository to use.
+ *     @param onSave: Callback to save changes.
+ *     @param onDelete: Callback to delete profile.
+ *     @param onBack: Callback to go back.
+ *     @param adminView: Whether the user is an admin.
+ **/
 
 @Composable
 fun ProfileScreen(
