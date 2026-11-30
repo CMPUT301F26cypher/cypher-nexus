@@ -17,12 +17,18 @@ import com.example.campsitereservationsystem.BannedUsersRepository
 import com.example.campsitereservationsystem.closePage
 
 
-/*
-    AdminProfileReview.kt
-
-    Admin list of every profile.
-    Admins can remove a profile that violates app policy. (US 03.02.01)
-    Admins do not have the option to delete their own profile.
+/**
+ * AdminProfileReview.kt
+ *
+ *     Admin list of every profile.
+ *     Admins can remove and ban profiles that violates app policy. (US 03.02.01)
+ *     Admins do not have the option to delete their own profile.
+ *
+ *
+ *
+ *     @param currentUserId: The ID of the current user.
+ *     @param onViewProfile: Callback to view a user's profile.
+ *     @param onBack: Callback to go back to the previous screen.
  */
 
 @Composable
@@ -104,6 +110,16 @@ fun AdminProfileReview(
     }
 }
 
+/**
+ * AdminProfileRow:
+ *      Shows the buttons to view and remove a profile.
+ *
+ * @param user: User to display.
+ * @param canRemove: Whether the user can be removed.
+ * @param onViewProfile: Callback to view a user's profile.
+ * @param onRemove: Callback to remove a user.
+ *
+ */
 @Composable
 private fun AdminProfileRow(
     user: User,
@@ -132,7 +148,7 @@ private fun AdminProfileRow(
 
             if (canRemove) {
                 OutlinedButton(onClick = onRemove) {
-                    Text("Remove and Ban Profile")
+                    Text("Remove and Ban Profile", color = Color.Red)
                 }
             }
         }

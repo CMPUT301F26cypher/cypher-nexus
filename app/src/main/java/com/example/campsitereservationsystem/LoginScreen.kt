@@ -27,12 +27,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.ui.graphics.Color
 
-/*
-    LoginScreen.kt
-
-    Existing users can log in with email and password,
-    or by clicking "log in with this device" button
-
+/**
+ * LoginScreen.kt
+ *
+ *     Existing users can log in with email and password,
+ *     or by clicking "log in with this device" button
+ *
+ *     To log in with device ID, the user must already have an account.
+ *     Device ID is stored in firebase
+ *
+ *     @param error: Error message to display.
+ *     @param onLogin: Callback to log in.
+ *     @param onDeviceLogin: Callback to log in with device ID.
+ *     @param onCreateAccount: Callback to create an account.
  */
 
 @Composable

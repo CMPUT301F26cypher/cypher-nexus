@@ -27,14 +27,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.campsitereservationsystem.review.Review
 
-/*
+/**
      AdminReviewsScreen.kt
 
      Lets an admin moderate the reviews of ONE campsite: remove a whole review
      (US 03.10.01) or remove only its star rating (US 03.09.01 / US 03.07.01).
      Opened from AdminCampsiteBrowseScreen. Only admins should ever reach it.
+
+      @param campsiteName: Name of the campsite.
+      @param load: to load the reviews.
+      @param onRemoveReview: to remove a review.
+      @param onRemoveRating: to remove a rating.
+      @param onBack: to go back.
  *
- */
+ **/
 
 
 @Composable

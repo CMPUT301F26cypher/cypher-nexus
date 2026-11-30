@@ -18,7 +18,7 @@ object DeviceId {
         Settings.Secure.getString(context.contentResolver, Settings.Secure.ANDROID_ID)
 }
 
-/*
+/**
     UserRepository:
     Keeps track of user's data.
     Can log them in without username or password.
@@ -28,7 +28,7 @@ object DeviceId {
     If someone gets banned they cannot make a new profile with
     their email, or device ID.
 
- */
+ **/
 
 class UserRepository(
     private val onUserChanged: (User?) -> Unit = {}

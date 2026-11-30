@@ -8,6 +8,11 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import java.io.ByteArrayOutputStream
 
+/**
+ * ProfileImage.kt
+ *
+ * How the profile image is stored and displayed.
+ */
 object ProfileImage {
     // image should be under ImageRepository's max size (300kb)
     private const val MAX_BYTES = 250_000

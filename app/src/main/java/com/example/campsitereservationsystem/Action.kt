@@ -1,5 +1,6 @@
 package com.example.campsitereservationsystem
 
+// Mostly used for test cases
 enum class Action {
     // Entrant
     BROWSE_CAMPSITES,

@@ -11,6 +11,27 @@ import androidx.compose.ui.platform.LocalContext
 
 import com.example.campsitereservationsystem.OwnerCampsitesPath.Campsite
 
+/**
+ * UserRepositoryTest.kt
+ *
+ * Handles creating profile screen and editing the profile details
+ * Login and register screen is also here.
+ *
+ * Users must read and accept app policy before they can create a profile.
+ * One email can only be used for one profile.
+ * Banned emails and device IDs cannot create profiles.
+ *
+ * @param user: The current user.
+ * @param campsites: The list of campsites.
+ * @param repo: The user repository.
+ * @param onUserChange: Callback to update the current user.
+ * @param onExit: Callback to exit the app.
+ * @param onEntrantHome: Callback to go to the entrant home screen.
+ * @param onOwnerHome: Callback to go to the owner home screen.
+ * @param onAdminHome: Callback to go to the admin home screen.
+ *
+ */
+
 // For testing the create profile screen and editing the profile details
 // moved it here so i dont have to change the main activity too much
 @Composable

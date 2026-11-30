@@ -32,11 +32,20 @@ import androidx.compose.ui.unit.dp
 import com.example.campsitereservationsystem.OwnerCampsitesPath.Campsite
 import com.example.campsitereservationsystem.review.Review
 
-/*
-    AdminCampsiteBrowseScreen.kt
-
-    Read-only list of campsites for admins.
-    Only available if the user is an admin.
+/**
+ * AdminCampsiteBrowseScreen.kt
+ *
+ *     Read-only list of campsites for admins.
+ *     Only available if the user is an admin.
+ *
+ *     @param load: Callback to load the campsites.
+ *     @param onViewDetails: Callback to view the details of a campsite.
+ *     @param onRemoveCampsite: Callback to remove a campsite.
+ *     @param onRemoveOwner: Callback to remove an owner.
+ *     @param loadReviews: Callback to load the reviews of a campsite.
+ *     @param onRemoveReview: Callback to remove a review.
+ *     @param onRemoveRating: Callback to remove a rating.
+ *     @param onBack: Callback to go back to the previous screen.
  */
 
 // US 03.04.01
