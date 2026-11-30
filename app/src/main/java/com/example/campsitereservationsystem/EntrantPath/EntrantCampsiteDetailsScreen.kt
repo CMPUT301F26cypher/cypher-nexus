@@ -52,6 +52,12 @@ import androidx.compose.foundation.layout.padding
 import com.mapbox.geojson.Point
 import com.mapbox.maps.extension.compose.MapboxMap
 import com.mapbox.maps.extension.compose.animation.viewport.rememberMapViewportState
+import com.example.campsitereservationsystem.AvailabilitySchedule
+import com.example.campsitereservationsystem.CalendarDates
+import com.google.firebase.Timestamp
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 /**
  * This screen lets the entrant see the campsite details,
@@ -69,6 +75,7 @@ fun EntrantCampsiteDetailsScreen(
     user: User,
     campsite: Campsite,
     reviewRepository: ReviewRepository,
+    availabilitySchedule: AvailabilitySchedule?,
     onJoinWaitingList: () -> Unit,
     onWriteReview: () -> Unit,
     onViewMap: () -> Unit,
@@ -359,6 +366,15 @@ fun EntrantCampsiteDetailsScreen(
             )
 
             Spacer(modifier = Modifier.height(12.dp))
+
+            lottery?.let { currentLottery ->
+                LotteryInformation(
+                    lottery = currentLottery,
+                    schedule = availabilitySchedule
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
+            }
 
             // The entrant can only press this button if the lottery is active
             Button(
@@ -756,4 +772,79 @@ fun ViewMap(){
             Attribution(Modifier.padding(bottom = 40.dp))
         }
     )
+}
+
+@Composable
+private fun LotteryInformation(
+    lottery: Lottery,
+    schedule: AvailabilitySchedule?
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Text(
+            text = "Registration period",
+            fontWeight = FontWeight.Bold
+        )
+
+        Text("When you can join the waiting list.")
+        Text("Start: ${formatLotteryTimestamp(lottery.registrationStartTimestamp)}")
+        Text("End: ${formatLotteryTimestamp(lottery.registrationEndTimestamp)}")
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Text(
+            text = "Booking period",
+            fontWeight = FontWeight.Bold
+        )
+
+        Text("When winners can make a reservation.")
+        Text("Start: ${formatLotteryTimestamp(lottery.bookingStartTimestamp)}")
+        Text("End: ${formatLotteryTimestamp(lottery.bookingEndTimestamp)}")
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Text(
+            text = "Stay dates (nights)",
+            fontWeight = FontWeight.Bold
+        )
+
+        if (schedule == null) {
+            Text("Stay dates are unavailable.")
+        } else {
+            val dates = (
+                    schedule.availableDates + schedule.bookedDates
+                    ).sorted()
+
+            Text(
+                text = if (dates.isEmpty()) {
+                    "No stay dates have been set."
+                } else {
+                    dates.joinToString("\n") { date ->
+                        val booked = if (date in schedule.bookedDates) {
+                            " (already booked)"
+                        } else {
+                            ""
+                        }
+
+                        "${CalendarDates.shortText(date)}$booked"
+                    }
+                }
+            )
+        }
+    }
+}
+
+private fun formatLotteryTimestamp(timestamp: Timestamp?): String {
+    if (timestamp == null) return "Not set"
+
+    val formatter = DateTimeFormatter.ofPattern(
+        "MMM d, uuuu, h:mm a z",
+        Locale.getDefault()
+    )
+
+    return timestamp.toDate().toInstant()
+        .atZone(ZoneId.systemDefault())
+        .format(formatter)
 }
