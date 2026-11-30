@@ -88,7 +88,7 @@ data class AvailabilitySchedule(
     // ------------------------------------------------------------------
 
     /** TEMPORARY: free nights in May 2027 as day numbers, for the old date filter. */
-    val availableDays: Set<Int>
+    /*val availableDays: Set<Int>
         get() = may2027DayNumbers(availableDates - bookedDates)
 
     /** TEMPORARY: booked nights in May 2027 as day numbers, for the old date filter. */
@@ -100,5 +100,5 @@ data class AvailabilitySchedule(
             .filter { date -> date.startsWith("2027-05-") }
             .map { date -> CalendarDates.dayNumber(date) }
             .toSet()
-    }
+    }*/
 }

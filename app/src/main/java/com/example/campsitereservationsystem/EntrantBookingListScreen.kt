@@ -50,6 +50,7 @@ private fun EntrantBookingContent(user: User, onBack: () -> Unit) {
     var busy by remember { mutableStateOf(false) }
     var loaded by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    var showRejectDialog by remember { mutableStateOf(false) }
 
     fun runAction(action: suspend () -> Unit) {
         if (busy) return
@@ -215,7 +216,14 @@ private fun EntrantBookingContent(user: User, onBack: () -> Unit) {
                                 options = options.filterNot { it.lottery.id == choice.lottery.id }
                                 page = BookingSelectionPage.CONFIRMED
                             }
-                        }) { Text("Confirm reservation") }
+                        },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Color(0xFF819F5C)
+                            )
+                        ){ Text(
+                            text = "Confirm reservation",
+                            color = Color.Black
+                        ) }
                         TextButton(enabled = !busy, onClick = { goBack() }) { Text("Change dates") }
                     }
                 }
@@ -231,13 +239,103 @@ private fun EntrantBookingContent(user: User, onBack: () -> Unit) {
                 }
             }
         }
-        Button(
-            onClick = { goBack() },
-            enabled = !busy,
-            modifier = Modifier.align(Alignment.BottomStart).scale(1.2f),
-            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF819F5C))
+        Row(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text(text = "Back", color = Color.Black)
+            // Back button
+            Button(
+                onClick = { goBack() },
+                enabled = !busy,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color(0xFF819F5C)
+                )
+            ) {
+                Text("Back", color = Color.Black)
+            }
+
+            // Reject button - only visible on the calendar page
+            if (page == BookingSelectionPage.DATES && choice != null) {
+                Button(
+                    onClick = { showRejectDialog = true },
+                    enabled = !busy,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFF819F5C)
+                    )
+                ) {
+                    Text("Reject", color = Color.Black)
+                }
+            }
         }
+    }
+    if (showRejectDialog && choice != null) {
+        AlertDialog(
+            onDismissRequest = {
+                showRejectDialog = false
+            },
+
+            containerColor = Color.White,
+            titleContentColor = Color.Black,
+            textContentColor = Color.Black,
+
+            title = {
+                Text("Reject Booking?")
+            },
+
+            text = {
+                Text(
+                    "Are you sure you want to reject this campsite booking? " +
+                            "This action cannot be undone."
+                )
+            },
+
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showRejectDialog = false
+
+                        runAction {
+                            repository.rejectBooking(
+                                user.id,
+                                choice.lottery.id
+                            )
+
+                            options = options.filterNot {
+                                it.lottery.id == choice.lottery.id
+                            }
+
+                            selected = null
+                            schedule = null
+                            checkIn = null
+                            checkOut = null
+                            acceptedRules = false
+
+                            error = null
+                            page = BookingSelectionPage.CAMPSITES
+                        }
+                    },
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = Color(0xFFB3261E)
+                    )
+                ) {
+                    Text("Reject")
+                }
+            },
+
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        showRejectDialog = false
+                    },
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = Color(0xFF819F5C)
+                    )
+                ) {
+                    Text("Cancel")
+                }
+            }
+        )
     }
 }

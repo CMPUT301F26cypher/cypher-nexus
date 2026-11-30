@@ -35,27 +35,69 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.campsitereservationsystem.OwnerCampsitesPath.Campsite
 import com.example.campsitereservationsystem.OwnerCampsitesPath.CampsiteRepository
+import com.google.firebase.Timestamp
+
 
 @Composable
 fun OwnerLotteryPickACampsiteScreen(
     user: User?,
     campsiteRepository: CampsiteRepository,
     campsitesWithoutLotteries: MutableList<Campsite>,
-    //onRegisterCampsite: (MutableList<Campsite>) -> Unit,
+    lotteryRepository: LotteryRepository,
     onSelect: (Campsite) -> Unit,
     onBack: () -> Unit
 ) {
-    //A box is used to allow the back button to be in the bottom left at all times
+    var availableCampsites by remember {
+        mutableStateOf<List<Campsite>>(emptyList())
+    }
+
+
+    LaunchedEffect(campsitesWithoutLotteries) {
+        val currentTime = Timestamp.now()
+
+        val eligibleCampsites = mutableListOf<Campsite>()
+
+        for (campsite in campsitesWithoutLotteries) {
+
+            val lottery = lotteryRepository.getLotteryByCampsiteIDSuspend(
+                campsite.id
+            )
+
+            // If the campsite has NEVER had a lottery, it is eligible.
+            if (lottery == null) {
+                eligibleCampsites.add(campsite)
+                continue
+            }
+
+            // Otherwise, check whether its existing lottery is active.
+            val bookingStart = lottery.bookingStartTimestamp
+            val bookingEnd = lottery.bookingEndTimestamp
+
+            val bookingIsActive =
+                bookingStart != null &&
+                        bookingEnd != null &&
+                        currentTime < bookingEnd
+
+            if (!bookingIsActive) {
+                eligibleCampsites.add(campsite)
+            }
+        }
+
+        availableCampsites = eligibleCampsites
+    }
+
+
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .padding(16.dp) // Adds spacing from the screen edges
+            .padding(16.dp)
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier.fillMaxSize()
         ) {
             Spacer(modifier = Modifier.height(5.dp))
+
             Text(
                 text = "Pick a Campsite",
                 fontSize = 40.sp
@@ -63,23 +105,22 @@ fun OwnerLotteryPickACampsiteScreen(
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            //add campsite button goes here
-
-            //LazyColumn for the list allows it to be scrollable
             LazyColumn(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier
-                    .fillMaxSize()
+                modifier = Modifier.fillMaxSize()
             ) {
-                item {
-                    for (campsite in campsitesWithoutLotteries){
-                        PickACampsiteCards(campsite.name, campsite.location, onSelect = { onSelect(campsite)})
-                    }
+                items(availableCampsites.size) { index ->
+                    val campsite = availableCampsites[index]
+
+                    PickACampsiteCards(
+                        name = campsite.name,
+                        location = campsite.location,
+                        onSelect = { onSelect(campsite) }
+                    )
                 }
             }
         }
 
-        //Back button in the bottom left
         Button(
             onClick = { onBack() },
             modifier = Modifier
@@ -95,8 +136,8 @@ fun OwnerLotteryPickACampsiteScreen(
             )
         }
     }
-
 }
+
 
 //the function that defines what the entries for a campsite on the list looks like
 @Composable

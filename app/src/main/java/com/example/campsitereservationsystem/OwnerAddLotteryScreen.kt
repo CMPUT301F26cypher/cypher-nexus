@@ -72,156 +72,67 @@ fun OwnerAddLotteryScreen(
     campsite: Campsite,
     lotteryRepository: LotteryRepository,
     repository: LotteryDetailsRepository,
+    existingLottery: Lottery? = null,
     onSaved: () -> Unit,
     onCancel: () -> Unit
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
 
-    // What the owner has typed so far. Each box updates one field of one period.
-    var registration by remember { mutableStateOf(LotteryPeriod()) }
-    var booking by remember { mutableStateOf(LotteryPeriod()) }
-    var numWinners by remember { mutableStateOf("0") }
-    var capacity by remember { mutableStateOf("0") }
+    var registration by remember(existingLottery) {
+        mutableStateOf(
+            LotteryPeriod.from(
+                existingLottery?.registrationStartTimestamp
+                    ?.toDate()
+                    ?.toInstant()
+                    ?.atZone(java.time.ZoneId.systemDefault())
+                    ?.toLocalDateTime(),
+
+                existingLottery?.registrationEndTimestamp
+                    ?.toDate()
+                    ?.toInstant()
+                    ?.atZone(java.time.ZoneId.systemDefault())
+                    ?.toLocalDateTime()
+            )
+        )
+    }
+
+    var booking by remember(existingLottery) {
+        mutableStateOf(
+            LotteryPeriod.from(
+                existingLottery?.bookingStartTimestamp
+                    ?.toDate()
+                    ?.toInstant()
+                    ?.atZone(java.time.ZoneId.systemDefault())
+                    ?.toLocalDateTime(),
+
+                existingLottery?.bookingEndTimestamp
+                    ?.toDate()
+                    ?.toInstant()
+                    ?.atZone(java.time.ZoneId.systemDefault())
+                    ?.toLocalDateTime()
+            )
+        )
+    }
+
+    var numWinners by remember {
+        mutableStateOf(existingLottery?.numWinners?.toString() ?: "0")
+    }
+
+    var capacity by remember {
+        mutableStateOf(existingLottery?.capacity?.toString() ?: "0")
+    }
 
     // True while the saved lottery is being loaded from Firestore.
-    var loading by remember { mutableStateOf(true) }
+    var loading by remember { mutableStateOf(false) }
     // True when this campsite already had a lottery, so we are updating it (US 02.04.06).
-    var isUpdate by remember { mutableStateOf(false) }
+    val isUpdate = existingLottery != null
 
     // When this is not empty, the Frame 25 error popup is shown with this message.
     var errorMessage by remember { mutableStateOf("") }
     var saving by remember { mutableStateOf(false) }
 
-    // TEST DATA FROM LOTTERY SCREEN
-
     /*
-    var testUserList = remember{
-        listOf(
-            User(
-                id = "010101", // Device ID
-                name = "John Test",
-                email = "John Test @ test.com",
-                phone = "780-testnumber",
-                notificationsEnabled = true
-            ),
-            User(
-                id = "010102",
-                name = "Jane Test",
-                email = "Jane Test @ test.com",
-                phone = "780-testnumber2",
-                notificationsEnabled = true
-            ),
-            User(
-                id = "010103",
-                name = "Bob Test",
-                email = "Bob Test @ test.com",
-                phone = "780-testnumber3",
-                notificationsEnabled = false
-            ),
-            User(
-                id = "010104",
-                name = "Alice Johnson",
-                email = "alice.johnson@test.com",
-                phone = "780-555-0104",
-                notificationsEnabled = true
-            ),
-            User(
-                id = "010105",
-                name = "Michael Smith",
-                email = "michael.smith@test.com",
-                phone = "780-555-0105",
-                notificationsEnabled = false
-            ),
-            User(
-                id = "010106",
-                name = "Sarah Williams",
-                email = "sarah.williams@test.com",
-                phone = "780-555-0106",
-                notificationsEnabled = true
-            ),
-            User(
-                id = "010107",
-                name = "David Brown",
-                email = "david.brown@test.com",
-                phone = "780-555-0107",
-                notificationsEnabled = true
-            ),
-            User(
-                id = "010108",
-                name = "Emily Davis",
-                email = "emily.davis@test.com",
-                phone = "780-555-0108",
-                notificationsEnabled = false
-            ),
-            User(
-                id = "010109",
-                name = "James Wilson",
-                email = "james.wilson@test.com",
-                phone = "780-555-0109",
-                notificationsEnabled = true
-            ),
-            User(
-                id = "010110",
-                name = "Olivia Martinez",
-                email = "olivia.martinez@test.com",
-                phone = "780-555-0110",
-                notificationsEnabled = false
-            ),
-            User(
-                id = "010111",
-                name = "Daniel Anderson",
-                email = "daniel.anderson@test.com",
-                phone = "780-555-0111",
-                notificationsEnabled = true
-            ),
-            User(
-                id = "010112",
-                name = "Sophia Taylor",
-                email = "sophia.taylor@test.com",
-                phone = "780-555-0112",
-                notificationsEnabled = true
-            ),
-            User(
-                id = "010113",
-                name = "Matthew Thomas",
-                email = "matthew.thomas@test.com",
-                phone = "780-555-0113",
-                notificationsEnabled = false
-            )
-        )
-    }
-
-     */
-
-    /*
-    // Loading the saved lottery once, when the screen opens (Frame 31: "current values should be shown").
-    LaunchedEffect(campsite.id) {
-        repository.loadLotteryDetails(
-            campsiteId = campsite.id,
-            onLoaded = { saved ->
-                if (saved != null) {
-                    registration = saved.registration
-                    booking = saved.booking
-                    isUpdate = true
-                }
-                loading = false
-            },
-            onError = {
-                errorMessage = "The saved lottery could not be loaded. Check your connection and try again."
-                loading = false
-            }
-        )
-    }
-    */
-
-
-    //***********NEED TO CHANGE THIS, this is the main thing to change I believe
-    // as this is where saving happens so as long as I can add in the two new fields
-    // and make sure its saving to Lottery not lotteryDetails, should be good
-
-    //user LotteryPeriods, .toDateTime to turn the Lottery periods into timestamps
-
     // Checking the form, then saving it.
     fun saveLottery() {
 
@@ -247,17 +158,46 @@ fun OwnerAddLotteryScreen(
             winners = mutableStateListOf<User>()
         )
 
-        //is this line needed? Should just be here for testing.
-        newLottery.status = "OPEN"
 
-        //this line is to avoid issues with possible null values while doing LotteryWorker
+        val registrationStart = newLottery.registrationStartTimestamp
         val registrationEnd = newLottery.registrationEndTimestamp
 
-        if (registrationEnd != null) {
+        if (registrationStart != null && registrationEnd != null) {
 
-            lotteryRepository.addLottery(newLottery) {
 
-                // Schedule automatic lottery draw
+            if (existingLottery != null) {
+
+                // Update the existing lottery.
+                lotteryRepository.otherUpdateLottery(
+                    existingLottery.copy(
+                        numWinners = newLottery.numWinners,
+                        capacity = newLottery.capacity,
+                        registrationStartTimestamp = newLottery.registrationStartTimestamp,
+                        registrationEndTimestamp = newLottery.registrationEndTimestamp,
+                        bookingStartTimestamp = newLottery.bookingStartTimestamp,
+                        bookingEndTimestamp = newLottery.bookingEndTimestamp
+                    )
+                ) {
+                    onSaved()
+                }
+
+            } else {
+
+                // Register a completely new lottery.
+                lotteryRepository.addLottery(newLottery) {
+                    // Schedule workers as you already do.
+                    onSaved()
+                }
+            } {
+
+                // Schedule worker to OPEN the lottery
+                lotteryRepository.scheduleLotteryStartWorker(
+                    context = context,
+                    campsiteID = newLottery.campsiteID,
+                    startTime = registrationStart.toDate().time
+                )
+
+                // Schedule worker to draw the lottery
                 lotteryRepository.scheduleLotteryWorker(
                     context = context,
                     campsiteID = newLottery.campsiteID,
@@ -265,20 +205,109 @@ fun OwnerAddLotteryScreen(
                 )
             }
         }
-
-        /*
-        //this is just here to test if the lotteries will be automatically
-        //drawn after a certain amount of time has passed
-        //it adds the testUserList to the lotteries waiting list
-        coroutineScope.launch {
-            lotteryRepository.updateList(
-                newLottery,
-                testUserList,
-                "waitingList"
-            )
-        }
-         */
         onSaved()
+    }
+    */
+    fun saveLottery() {
+
+        //makes a LotteryDetails object so its "problems" can be checked
+        val details = LotteryDetails(
+            registration = registration,
+            booking = booking
+        )
+
+        val problem = details.problem(LocalDateTime.now(), isUpdate)
+
+        if (problem.isNotEmpty()) {
+            errorMessage = problem
+            return
+        }
+
+        val registrationStart = registration.startTimestamp()
+        val registrationEnd = registration.endTimestamp()
+
+        if (registrationStart == null || registrationEnd == null) {
+            errorMessage = "Please enter valid registration dates."
+            return
+        }
+
+        saving = true
+
+        if (existingLottery != null) {
+
+            // Preserve the existing lottery's other information.
+            val updatedLottery = existingLottery.copy(
+                numWinners = numWinners.toIntOrNull() ?: 0,
+                capacity = capacity.toIntOrNull() ?: 0,
+                registrationStartTimestamp = registrationStart,
+                registrationEndTimestamp = registrationEnd,
+                bookingStartTimestamp = booking.startTimestamp(),
+                bookingEndTimestamp = booking.endTimestamp()
+            )
+
+            lotteryRepository.otherUpdateLottery(
+                updatedLottery = updatedLottery,
+
+                onSuccess = {
+
+                    // Reschedule workers using the updated dates.
+                    lotteryRepository.scheduleLotteryStartWorker(
+                        context = context,
+                        campsiteID = updatedLottery.campsiteID,
+                        startTime = registrationStart.toDate().time
+                    )
+
+                    lotteryRepository.scheduleLotteryWorker(
+                        context = context,
+                        campsiteID = updatedLottery.campsiteID,
+                        endTime = registrationEnd.toDate().time
+                    )
+
+                    saving = false
+                    onSaved()
+                },
+
+                onFailure = { exception ->
+                    saving = false
+                    errorMessage = "Could not update lottery: ${exception.message}"
+                }
+            )
+
+        } else {
+
+            // REGISTER: Create a brand-new lottery.
+            val newLottery = Lottery(
+                status = "CLOSED",
+                numWinners = numWinners.toIntOrNull() ?: 0,
+                capacity = capacity.toIntOrNull() ?: 0,
+                registrationStartTimestamp = registrationStart,
+                registrationEndTimestamp = registrationEnd,
+                bookingStartTimestamp = booking.startTimestamp(),
+                bookingEndTimestamp = booking.endTimestamp(),
+                campsite = campsite,
+                campsiteID = campsite.id,
+                waitingList = mutableStateListOf<User>(),
+                winners = mutableStateListOf<User>()
+            )
+
+            lotteryRepository.addLottery(newLottery) {
+
+                lotteryRepository.scheduleLotteryStartWorker(
+                    context = context,
+                    campsiteID = newLottery.campsiteID,
+                    startTime = registrationStart.toDate().time
+                )
+
+                lotteryRepository.scheduleLotteryWorker(
+                    context = context,
+                    campsiteID = newLottery.campsiteID,
+                    endTime = registrationEnd.toDate().time
+                )
+
+                saving = false
+                onSaved()
+            }
+        }
     }
 
     BackHandler(onBack = onCancel)
@@ -316,7 +345,7 @@ fun OwnerAddLotteryScreen(
 
         Button(
             onClick = { saveLottery() },
-            //enabled = !loading && !saving,
+            enabled =  !saving,
             modifier = Modifier.fillMaxWidth(),
             colors = ButtonDefaults.buttonColors(
                 containerColor = Color(0xFF819F5C)
@@ -412,54 +441,6 @@ private fun LotteryFields(
 
 }
 
-/**
- * Checks the whole form. The message is shown in the Frame 25 error popup.
- *
- * Rules, in the order they are checked:
- * 1. The registration period is filled in correctly.
- * 2. The booking period is filled in correctly.
- * 3. Creating only: registration ends in the future.
- *    (When updating, registration may already be over, for example when the owner
- *    only wants to move the booking end date, as in storyboard Frame 32.)
- * 4. Booking starts after registration ends (winners are drawn when registration ends).
- * 5. Booking ends in the future.
- *
- * @param now The current date and time.
- * @param isUpdate True when the owner is changing a lottery that is already saved (US 02.04.06).
- * @return An empty string if everything is fine, or a message explaining what to fix.
- */
-fun problem(now: LocalDateTime, isUpdate: Boolean = false,registration: LotteryPeriod,
-            booking: LotteryPeriod,): String {
-    val registrationProblem = registration.problem("Registration")
-    if (registrationProblem.isNotEmpty()) {
-        return registrationProblem
-    }
-
-    val bookingProblem = booking.problem("Booking")
-    if (bookingProblem.isNotEmpty()) {
-        return bookingProblem
-    }
-
-    val registrationEnd = registration.end()
-    val bookingStart = booking.start()
-    val bookingEnd = booking.end()
-
-    // Safety net: both periods were checked above, so this should never happen.
-    if (registrationEnd == null || bookingStart == null || bookingEnd == null) {
-        return "Please check the dates and times."
-    }
-
-    if (!isUpdate && !registrationEnd.isAfter(now)) {
-        return "Registration end must be in the future."
-    }
-    if (bookingStart.isBefore(registrationEnd)) {
-        return "Booking must start after registration ends."
-    }
-    if (!bookingEnd.isAfter(now)) {
-        return "Booking end must be in the future."
-    }
-    return ""
-}
 
 /** One text box on the Lottery Details form. */
 @Composable

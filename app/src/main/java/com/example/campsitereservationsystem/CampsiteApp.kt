@@ -20,15 +20,19 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.example.campsitereservationsystem.AdminPages.AdminHomeScreen
+import com.example.campsitereservationsystem.OwnerCampsitesPath.CampsiteRepository
+import com.example.campsitereservationsystem.OwnerCampsitesPath.Campsite
+import com.example.campsitereservationsystem.OwnerCampsitesPath.CampsiteController
+import kotlin.collections.emptyList
+import com.example.campsitereservationsystem.OwnerCampsitesPath.Campsite as OwnerCampsite
+import com.example.campsitereservationsystem.review.ReviewRepository
+
 import com.example.campsitereservationsystem.AdminPages.AdminImageGallery
 import com.example.campsitereservationsystem.AdminPages.AdminNotificationReview
 import com.example.campsitereservationsystem.AdminPages.AdminProfileReview
+
 import com.example.campsitereservationsystem.EntrantPath.CampsiteListScreen
-import com.example.campsitereservationsystem.OwnerCampsitesPath.Campsite
-import com.example.campsitereservationsystem.OwnerCampsitesPath.CampsiteController
-import com.example.campsitereservationsystem.OwnerCampsitesPath.CampsiteRepository
-import com.example.campsitereservationsystem.review.ReviewRepository
-import com.example.campsitereservationsystem.OwnerCampsitesPath.Campsite as OwnerCampsite
+import android.app.Activity
 
 private const val WELCOME = "welcome"
 private const val POLICY = "policy"
@@ -49,6 +53,7 @@ private const val ADMIN_SCREEN = "admin_screen"
 //******************ENTRANT HOME SCREEN********************
 private const val ENTRANT_CAMPSITES = "entrant_campsites"
 
+private const val ENTRANT_VIEW_MAP = "entrant_view_map"
 private const val ENTRANT_LOTTERIES = "entrant_lotteries"
 
 private const val ENTRANT_BOOKING = "entrant_booking"
@@ -65,11 +70,17 @@ private const val OWNER_CAMPSITES = "owner_campsites"
 //**********My Campsites buttons **********
 private const val OWNER_REGISTER_CAMPSITE = "owner_register_campsite"
 
+private const val OWNER_VIEW_BOOKING = "owner_view_booking"
+
 private const val OWNER_LOTTERIES = "owner_lotteries"
 //**********My Lotteries buttons **********
 private const val OWNER_PICK_LOTTERY = "owner_pick_lottery"
 private const val OWNER_AVAILABILITY = "owner_availability"
+
+private const val OWNER_UPDATE_LOTTERY = "owner_update_lottery"
 private const val OWNER_REGISTER_LOTTERY = "owner_register_lottery"
+
+private const val OWNER_PARTICIPANTS_LOTTERY = "owner_participants_lottery"
 
 private const val OWNER_RESERVATIONS = "owner_reservations"
 
@@ -90,9 +101,10 @@ private const val ADMIN_CAMPSITES = "admin_campsites"
 private const val ADMIN_MESSAGES = "admin_messages"
 
 
-// INBOX ROUTE
+// GENERAL ROUTES
 private const val INBOX = "inbox"
 
+private const val MESSAGING_SCREEN = "message_screen"
 
 /** Connecting the team's existing screens with NavHost pattern.(In lab-7 format) */
 @Composable
@@ -127,6 +139,19 @@ fun CampsiteApp() {
     var selectedCampsite by remember {
         mutableStateOf<Campsite?>(null)
     }
+
+    var selectedLottery by remember {
+        mutableStateOf<Lottery?>(null)
+    }
+
+    var bookingCampsite by remember {
+        mutableStateOf<Campsite?>(null)
+    }
+
+    var editingAvailability by remember {
+        mutableStateOf(false)
+    }
+
 
     var selectedUser by remember{mutableStateOf<User?>(null)}
 
@@ -165,9 +190,34 @@ fun CampsiteApp() {
     // Real-date availability for the owner Availability screen (Frames 22-23, 26, 28).
     val availabilityRepository = remember { AvailabilityRepository() }
 
+    // Variables for Entrant and Owner Messaging
+    var messageReceiverID by remember {mutableStateOf("")}
+    var messageReceiverName by remember {mutableStateOf("")}
+    var isOwnerMessage by remember {mutableStateOf(false)}
+
+    fun signOut() {
+        userRepository.logout(currentUser)
+        signedInCamper = null
+
+        // Clear information remembered for the previous session.
+        recentlyViewedIds.clear()
+        ownerSites.clear()
+        ownerCampsitesWithoutLottery.clear()
+        selectedCampsite = null
+        selectedUser = null
+
+        navController.navigate(ACCOUNT) {
+            // Remove previous screens so Back cannot reopen them.
+            popUpTo(navController.graph.id) {
+                inclusive = false
+            }
+            launchSingleTop = true
+        }
+    }
+
     // Keeping the same button destinations that the team wired up in MainActivity.
     // Starting at Welcome and registering the other screens on the same stack.
-    NavHost(navController = navController, startDestination = WELCOME) {
+    NavHost(navController = navController, startDestination = ACCOUNT) {
         composable(WELCOME) { page ->
             // Opening Welcome screen and its original four actions.
             // Keeping the original Welcome actions.
@@ -210,6 +260,7 @@ fun CampsiteApp() {
                 onImages = { navController.openPage(page, IMAGE_TEST) },
                 onOwnerCampsites = { navController.openPage(page, OWNER_CAMPSITES_ROUTE) },
                 onScan = { navController.openPage(page, SCAN_CAMPSITE_ROUTE) },
+                //onBooking = { navController.openPage(page, BOOKING) },
                 // TEMPORARY (US 02.04.03, 02.04.04): opens Lottery Details until My Lotteries exists.
                 onLotteryDetails = { navController.openPage(page, TEMP_PICK_FOR_LOTTERY_ROUTE) },
                 onBack = { navController.closePage(page) }
@@ -223,6 +274,7 @@ fun CampsiteApp() {
             campsiteRepository = campsiteRepository,
             campsiteController = campsiteController,
             reservationRepository = reservationRepository,
+            availabilityRepository = availabilityRepository,
             ownerId = signedInCamper?.id ?: deviceId,
             ownerSites = ownerSites,
             recentlyViewedIds = recentlyViewedIds,
@@ -237,46 +289,13 @@ fun CampsiteApp() {
                 onJoinedLotteries = { navController.openPage(page, ENTRANT_LOTTERIES) },
                 onBooking = { navController.openPage(page, ENTRANT_BOOKING) },
                 onEntrantReservations = { navController.openPage(page, ENTRANT_RESERVATIONS) },
-                onQRScan = { navController.openPage(page, ENTRANT_QRSCAN) },
+                onQRScan = { navController.openPage(page, SCAN_CAMPSITE_ROUTE) },
                 onEntrantProfile = { navController.openPage(page, ENTRANT_PROFILE) },
-                onInbox = {navController.openPage(page, INBOX)}
+                onInbox = {navController.openPage(page, INBOX)},
+                onSignOut = { signOut() }
             )
         }
 
-        /*
-        // Browse campsites destination
-        composable(ENTRANT_CAMPSITES) { page ->
-
-            val goBack = { navController.closePage(page) }
-
-            EntrantCampsiteListScreen(
-                onBack = goBack,
-                onCampsiteSelected = { campsiteId ->
-
-                    // Avoid duplicate campsites
-                    recentlyViewedIds.remove(campsiteId)
-
-                    // Put the newest campsite first
-                    recentlyViewedIds.add(0, campsiteId)
-
-                    // Keep only the last 5 campsites
-                    if (recentlyViewedIds.size > 5) {
-                        recentlyViewedIds.removeAt(
-                            recentlyViewedIds.lastIndex
-                        )
-                    }
-
-                    // Navigate to campsite details
-                    navController.openPage(
-                        page,
-                        siteRoute(ENTRANT_DETAILS_ROUTE, campsiteId)
-                    )
-                },
-                recentlyViewedIds = recentlyViewedIds,
-                reviewRepository = reviewRepository
-            )
-        }
-        */
 
 
         // Joined Lotteries page
@@ -319,28 +338,45 @@ fun CampsiteApp() {
                 onViewCampsite = { campsiteId ->
                     navController.openPage(page, siteRoute(ENTRANT_DETAILS_ROUTE, campsiteId))
                 },
+                onMessageOwner = { info ->
+                    messageReceiverID = info.ownerID
+                    messageReceiverName = "Campsite Owner"
+                    isOwnerMessage = false
+                    navController.openPage(page, MESSAGING_SCREEN)
+                },
                 onBack = {
                     navController.closePage(page)
                 }
             )
         }
 
-        //QR scan page
-        composable(ENTRANT_QRSCAN) { page ->
-            EntrantQRScanListScreen(
-                onBack = {
-                    navController.closePage(page)
-                }
-            )
-        }
 
         //Entrant Profile page
         composable(ENTRANT_PROFILE) { page ->
-            EntrantProfileScreen(
-                onBack = {
-                    navController.closePage(page)
+            val user = signedInCamper
+
+            if (user != null) {
+                ProfileScreen(
+                    user = user,
+                    imageRepo = imageRepository,
+                    onSave = { updated ->
+                        userRepository.updateUser(updated)
+                        signedInCamper = updated
+                    },
+                    onDelete = {
+                        userRepository.delete(user) {
+                            signOut()
+                        }
+                    },
+                    onBack = {
+                        navController.closePage(page)
+                    }
+                )
+            } else {
+                LaunchedEffect(Unit) {
+                    signOut()
                 }
-            )
+            }
         }
 
         //*****************************OWNER_SCREEN AND SUBSEQUENT PAGES************************
@@ -350,7 +386,8 @@ fun CampsiteApp() {
                 onMyLotteries = { navController.openPage(page, OWNER_LOTTERIES) },
                 onOwnerReservations = { navController.openPage(page, OWNER_RESERVATIONS) },
                 onOwnerNotifications = { navController.openPage(page, OWNER_NOTIFICATIONS) },
-                onInbox = {navController.openPage(page, INBOX)}
+                onInbox = {navController.openPage(page, INBOX)},
+                onSignOut = { signOut() }
             )
         }
 
@@ -386,12 +423,36 @@ fun CampsiteApp() {
                 user = signedInCamper,
                 campsiteRepository = campsiteRepository,
                 lotteryRepository = lotteryRepository,
+
                 onRegisterLottery = { campsites ->
                     ownerCampsitesWithoutLottery.clear()
                     ownerCampsitesWithoutLottery.addAll(campsites)
 
                     navController.openPage(page, OWNER_PICK_LOTTERY)
                 },
+
+                onUpdateClick = { lottery, campsite ->
+
+                    selectedLottery = lottery
+                    selectedCampsite = campsite
+                    editingAvailability = true
+
+                    navController.openPage(
+                        page,
+                        OWNER_UPDATE_LOTTERY
+                    )
+                },
+
+                onParticipantsClick = { lottery, campsite ->
+                    selectedLottery = lottery
+                    selectedCampsite = campsite
+
+                    navController.openPage(
+                        page,
+                        OWNER_PARTICIPANTS_LOTTERY
+                    )
+                },
+
                 onBack = {
                     navController.openPage(page, OWNER_SCREEN)
                 }
@@ -404,13 +465,13 @@ fun CampsiteApp() {
                 user = signedInCamper,
                 campsiteRepository = campsiteRepository,
                 campsitesWithoutLotteries = ownerCampsitesWithoutLottery.filterNotNull() as MutableList<OwnerCampsite>,
-                //lotteryRepository = lotteryRepository,
+                lotteryRepository = lotteryRepository,
                 //onRegisterLottery = { navController.openPage(page, OWNER_REGISTER_LOTTERY) },
                 onSelect = { campsite ->
                     // Remember which campsite the owner selected.
                     selectedCampsite = campsite
 
-                    // Frames 22-23: choose the available dates first, then Lottery Details.
+                    // Open the Lottery Details screen.
                     navController.openPage(page, OWNER_AVAILABILITY)
                 },
                 onBack = {
@@ -462,10 +523,93 @@ fun CampsiteApp() {
             }
         }
 
+        composable(OWNER_UPDATE_LOTTERY) { page ->
+
+            val campsite = selectedCampsite
+            val lottery = selectedLottery
+
+            if (campsite != null && lottery != null) {
+
+                if (!editingAvailability) {
+
+                    OwnerAddLotteryScreen(
+                        campsite = campsite,
+                        lotteryRepository = lotteryRepository,
+                        repository = lotteryDetailsRepository,
+                        existingLottery = lottery,
+
+                        /*
+                        onContinueToAvailability = {
+                            editingAvailability = true
+                        },
+                        */
+                        onSaved = {
+                            editingAvailability = false
+                            navController.openPage(page, OWNER_LOTTERIES)
+                        },
+
+                        onCancel = {
+                            editingAvailability = false
+                            navController.openPage(page, OWNER_LOTTERIES)
+                        }
+                    )
+
+                } else {
+
+                    OwnerAvailabilityScreen(
+                        campsite = campsite,
+                        repository = availabilityRepository,
+                        isUpdate = true,
+
+                        onConfirmed = {
+                            editingAvailability = false
+                            // Show the final Lottery Details screen.
+                            // See note below about preserving the edited values.
+                        },
+
+                        onCancel = {
+                            // Only leave the page. We do NOT set editingAvailability = false here:
+                            // changing it while this page is still on screen made the page redraw
+                            // as OwnerAddLotteryScreen for a moment before leaving.
+                            // It is safe to skip, because onUpdateClick (My Lotteries) sets it
+                            // back to true every time Update is pressed.
+                            navController.openPage(page, OWNER_LOTTERIES)
+                        }
+                    )
+                }
+
+            } else {
+                LaunchedEffect(Unit) {
+                    navController.closePage(page)
+                }
+            }
+        }
+
+        composable(OWNER_PARTICIPANTS_LOTTERY) { page ->
+            val lottery = selectedLottery
+            val campsite = selectedCampsite
+
+            if (lottery != null && campsite != null) {
+                OwnerLotteriesParticipants(
+                    lottery = lottery,
+                    campsite = campsite,
+                    onBack = {
+                        navController.openPage(page, OWNER_LOTTERIES)
+                    }
+                )
+            }
+        }
+
         //Reservations Screens****************************
         composable(OWNER_RESERVATIONS) { page ->
             OwnerReservationsListScreen(
                 user = signedInCamper,
+                onMessageEntrant = { info ->
+                    messageReceiverID = info.reservation.entrantID
+                    messageReceiverName = info.entrantName
+                    isOwnerMessage = true
+                    navController.openPage(page, MESSAGING_SCREEN)
+                },
                 onBack = {
                     navController.closePage(page)
                 }
@@ -481,6 +625,36 @@ fun CampsiteApp() {
             )
         }
 
+        //Messaging Screen
+        composable(MESSAGING_SCREEN){ page ->
+            val user = signedInCamper
+
+            if (user != null && messageReceiverID.isNotBlank()){
+                MessageScreen(
+                    senderID = user.id,
+                    receiverID = messageReceiverID,
+                    receiverName = messageReceiverName,
+                    isOwnerMessage = isOwnerMessage,
+                    onBack = {
+                        navController.closePage(page)
+                    }
+                )
+            } else {
+                LaunchedEffect(Unit){
+                    navController.closePage(page)
+                }
+            }
+        }
+
+        composable(INBOX){page ->
+            InboxScreen(
+                userID = currentUser.id,
+                onBack = {
+                    navController.closePage(page)
+                }
+            )
+        }
+
         //*****************************ADMIN_SCREEN AND SUBSEQUENT PAGES************************
         composable("admin_screen") { page ->
             AdminHomeScreen(
@@ -488,8 +662,8 @@ fun CampsiteApp() {
                 onNotifications = {navController.openPage(page, ADMIN_NOTIFICATIONS)},
                 onProfiles = {navController.openPage(page, ADMIN_PROFILES)},
                 onCampsites = {navController.openPage(page, ADMIN_CAMPSITES)},
-                onMessages = {},
-                onInbox = {navController.openPage(page, INBOX)},
+                onMessages = {navController.openPage(page, ADMIN_MESSAGES)},
+                onInbox = {navController.openPage(page, INBOX)}
             )
         }
 
@@ -570,6 +744,15 @@ fun CampsiteApp() {
             )
         }
 
+        composable(ADMIN_MESSAGES){page ->
+            AdminNotificationReview(
+                userID = currentUser.id,
+                showOnlyMessages = true,
+                onBack = {navController.closePage(page)}
+            )
+        }
+
+
         //Once LotteryScreen is removed we can remove this chunk as well
         /*
         composable(LOTTERY) { page ->
@@ -592,7 +775,13 @@ fun CampsiteApp() {
                 campsites = ownerSites,
                 repo = userRepository,
                 onUserChange = { signedInCamper = it },
-                onExit = { navController.closePage(page) },
+                onExit = {
+                    if (navController.previousBackStackEntry != null) {
+                        navController.closePage(page)
+                    } else {
+                        (context as? Activity)?.finish()
+                    }
+                },
 
                 onEntrantHome = {
                     navController.navigate(ENTRANT_SCREEN) {
@@ -654,6 +843,7 @@ private fun TestMenu(
         Button(onClick = onAccount) { Text("Account") }
         Button(onClick = onLottery) { Text("Lottery WIP") }
         Button(onClick = onImages) { Text("Image Upload Test Screen") }
+        // Keeping the real owner list separate from the sample availability button on Welcome.
         Button(onClick = onOwnerCampsites) { Text("My Campsites") }
         Button(onClick = onScan) { Text("Scan QR Code") }
         Button(onClick = onLotteryDetails) { Text("Lottery Details (TEMP)") }

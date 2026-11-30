@@ -18,6 +18,7 @@
 
 package com.example.campsitereservationsystem.OwnerCampsitesPath
 
+import com.example.campsitereservationsystem.CalendarDates
 import com.example.campsitereservationsystem.ReservationRepository
 
 /**
@@ -104,20 +105,22 @@ class CampsiteController(
     fun filterCampsites(
         location: String,
         guests: Int?,
-        checkIn: Int?,
-        checkOut: Int?
+        checkIn: String?,
+        checkOut: String?
     ): List<Campsite> {
 
         // First we check that the filters entered by the user are valid
         require(guests == null || guests > 0)
 
+        val start = checkIn?.let { CalendarDates.toDate(it) }
+        val end = checkOut?.let { CalendarDates.toDate(it) }
+
         require(
             (checkIn == null && checkOut == null) ||
-                    (checkIn != null && checkOut != null &&
-                            checkIn in 1..31 &&
-                            checkOut in 1..31 &&
-                            checkOut > checkIn)
-        )
+                    (start != null && end != null && end.isAfter(start))
+        ) {
+            "Enter valid check-in and check-out dates in YYYY-MM-DD format, with check-out after check-in."
+        }
 
         return repository.campsites.filter { campsite ->
 
@@ -146,15 +149,8 @@ class CampsiteController(
             // Here we check that every night of the stay
             // is available and has not already been booked.
             // We do not include the check-out day.
-            return@filter (
-                    requireNotNull(checkIn) until requireNotNull(checkOut)
-                    ).all { night ->
-
-                    reservationRepository.scheduleFor(campsite.id)
-                        ?.availableDays?.contains(night) == true &&
-                            reservationRepository.scheduleFor(campsite.id)
-                                ?.bookedDays?.contains(night) == false
-                }
+            return@filter reservationRepository.scheduleFor(campsite.id)
+                ?.canStay(checkIn, requireNotNull(checkOut)) == true
         }
     }
 

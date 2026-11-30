@@ -6,6 +6,8 @@ import com.google.firebase.Firebase
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.firestore
+import kotlin.text.get
+import com.google.firebase.firestore.SetOptions
 
 
 // Gets the device ID of the current device
@@ -168,7 +170,10 @@ class UserRepository(
 
                 // Remember the device
                 val remembered = found.copy(deviceId = deviceId)
-                usersRef.document(found.id).set(toMap(remembered))
+                usersRef.document(found.id).set(
+                    toMap(remembered),
+                    SetOptions.merge()
+                )
                     .addOnSuccessListener {
                         startListening(remembered.id)
                         onResult(remembered)
@@ -192,6 +197,9 @@ class UserRepository(
 
     // Saves changes to an existing user
     fun updateUser(user: User) {
-        usersRef.document(user.id).set(toMap(user))
+        usersRef.document(user.id).set(
+            toMap(user),
+            SetOptions.merge()
+        )
     }
 }

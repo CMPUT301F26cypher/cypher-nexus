@@ -31,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.campsitereservationsystem.OwnerCampsitesPath.Campsite
@@ -132,6 +133,7 @@ fun CampsiteListCards(
     name: String,
     location: String
 ){
+    /*
     Card(
         modifier = Modifier
             .width(350.dp)
@@ -142,23 +144,33 @@ fun CampsiteListCards(
             colors = CardDefaults.cardColors(
                 containerColor = Color(0xFF676564)
             )
-    ){
+    )
+     */
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = Color(0xFFE0E0E0),
+                        contentColor = Color.Black
+                    )
+    )
+
+
+    {
         Text(
-                modifier = Modifier.padding(
-                    start = 15.dp,
-                    top = 15.dp,
-                ),
-                text = name,
-                fontSize = 26.sp
+            text = name,
+            fontSize = 20.sp,
+            fontWeight = FontWeight.Bold
         )
-        //Spacer(modifier = Modifier.height(5.dp))
+
+        Spacer(
+            modifier = Modifier.height(8.dp)
+        )
+
         Text(
-                modifier = Modifier.padding(
-                    start = 15.dp,
-                    top = 5.dp,
-                ),
-                text = location,
-                fontSize = 16.sp
+            text = location,
+            fontSize = 14.sp
         )
 
         //da buttons

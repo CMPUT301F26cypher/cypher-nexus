@@ -27,12 +27,20 @@ internal class LotteryBookingRepository(
 ) {
     private val lotteries = db.collection("lotteries")
     private val campsites = CampsiteRepository(db)
+    private val rejectedBookings = db.collection("rejectedBookings")
 
     suspend fun availableBookings(userID: String): List<LotteryBookingOption> {
         if (userID.isBlank()) return emptyList()
         val now = Timestamp.now()
         val usedReservationIDs = db.collection("reservations")
             .whereEqualTo("entrantID", userID).get().await().documents.map { it.id }.toSet()
+        val rejectedLotteryIDs = rejectedBookings
+            .whereEqualTo("entrantID", userID)
+            .get()
+            .await()
+            .documents
+            .mapNotNull { it.getString("lotteryID") }
+            .toSet()
         val documents = lotteries.get().await().documents
         val options = mutableListOf<LotteryBookingOption>()
 
@@ -40,7 +48,8 @@ internal class LotteryBookingRepository(
             if (document.getString("status") != "COMPLETED" ||
                 !document.hasUser("winners", userID) ||
                 bookingPeriodProblem(document, now) != null ||
-                reservationID(document.id, userID) in usedReservationIDs) continue
+                reservationID(document.id, userID) in usedReservationIDs ||
+                document.id in rejectedLotteryIDs) continue
 
             val name = (document.get("campsite") as? Map<*, *>)?.get("name") as? String
             val lottery = WonLotteryOpportunity(
@@ -78,6 +87,7 @@ internal class LotteryBookingRepository(
         val scheduleRef = db.collection("availabilitySchedules").document(campsite.id)
         val reservationRef = db.collection("reservations")
             .document(reservationID(lottery.id, user.id))
+        val notificationRef = db.collection("notifications").document()
 
         return db.runTransaction { transaction ->
             val currentLottery = transaction.get(lotteryRef)
@@ -123,7 +133,34 @@ internal class LotteryBookingRepository(
             ))
             transaction.set(reservationRef, reservation)
             reservation
+
+            // Reservation Confirmation Notification
+            val notification = Notification(
+                notifID = notificationRef.id,
+                senderID = campsite.ownerId,
+                receiverID = user.id,
+                message= "Your reservation at ${campsite.name} " +
+                        "from $checkIn to $checkOut has been confirmed.",
+                timestamp = System.currentTimeMillis()
+            )
+            transaction.set(notificationRef, notification)
+            reservation
         }.await()
+    }
+    suspend fun rejectBooking(userID: String, lotteryID: String) {
+        if (userID.isBlank() || lotteryID.isBlank()) {
+            throw LotteryBookingProblem("Invalid booking information.")
+        }
+
+        val rejectionID = reservationID(lotteryID, userID)
+
+        rejectedBookings.document(rejectionID).set(
+            mapOf(
+                "entrantID" to userID,
+                "lotteryID" to lotteryID,
+                "rejectedAt" to Timestamp.now()
+            )
+        ).await()
     }
 }
 

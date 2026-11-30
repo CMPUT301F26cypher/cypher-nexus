@@ -24,6 +24,7 @@ import androidx.work.Data
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import java.util.concurrent.TimeUnit
+import androidx.work.*
 
 /**
  * This class manages the lotteries, waiting lists and winners in Firebase.
@@ -105,6 +106,23 @@ class LotteryRepository {
             .set(updatedLottery)
     }
 
+    fun otherUpdateLottery(
+    updatedLottery: Lottery,
+    onSuccess: () -> Unit = {},
+    onFailure: (Exception) -> Unit = {}
+    ) {
+        lotteriesRef.document(updatedLottery.campsiteID)
+            .set(updatedLottery)
+            .addOnSuccessListener {
+                println("Lottery successfully updated")
+                onSuccess()
+            }
+            .addOnFailureListener { exception ->
+                println("Error updating lottery: ${exception.message}")
+                onFailure(exception)
+            }
+    }
+
     /**
      * This function updates the waiting list or the list of winners.
      *
@@ -152,14 +170,31 @@ class LotteryRepository {
         lottery.status = newStatus
     }
 
+
     /**
      * This function deletes a lottery from Firebase.
      *
      * @param lottery The lottery we want to delete.
+     * @param onSuccess Called when the lottery is successfully deleted.
+     * @param onFailure Called if the deletion fails.
      */
-    fun deleteLottery(lottery: Lottery) {
-        lotteriesRef.document(lottery.campsiteID).delete()
+    fun deleteLottery(
+        lottery: Lottery,
+        onSuccess: () -> Unit = {},
+        onFailure: (Exception) -> Unit = {}
+    ) {
+        lotteriesRef.document(lottery.campsiteID)
+            .delete()
+            .addOnSuccessListener {
+                println("Lottery successfully deleted")
+                onSuccess()
+            }
+            .addOnFailureListener { exception ->
+                println("Error deleting lottery: ${exception.message}")
+                onFailure(exception)
+            }
     }
+
 
     /**
      * This function converts a date and time into a Firebase Timestamp.
@@ -221,7 +256,13 @@ class LotteryRepository {
                 if (document.exists()) {
                     val lottery = document.toObject(
                         Lottery::class.java
-                    )
+                    )?.apply {
+                        registrationStartTimestamp = registrationStartTimestamp
+                            ?: document.getTimestamp("startTimestamp")
+
+                        registrationEndTimestamp = registrationEndTimestamp
+                            ?: document.getTimestamp("endTimestamp")
+                    }
 
                     onResult(lottery)
 
@@ -271,6 +312,30 @@ class LotteryRepository {
                 androidx.work.ExistingWorkPolicy.REPLACE,
                 lotteryWorkRequest
             )
+    }
+
+    fun scheduleLotteryStartWorker(
+        context: Context,
+        campsiteID: String,
+        startTime: Long
+    ) {
+
+        val delay = (startTime - System.currentTimeMillis())
+            .coerceAtLeast(0L)
+
+        val workRequest =
+            OneTimeWorkRequestBuilder<LotteryStartWorker>()
+                .setInitialDelay(delay, TimeUnit.MILLISECONDS)
+                .setInputData(
+                    workDataOf("campsiteID" to campsiteID)
+                )
+                .build()
+
+        WorkManager.getInstance(context).enqueueUniqueWork(
+            "lottery_start_$campsiteID",
+            ExistingWorkPolicy.REPLACE,
+            workRequest
+        )
     }
 
     // WOW Factor
@@ -478,4 +543,130 @@ class LotteryRepository {
         }
     }
 
+    /**
+     * This function allows an entrant to leave a lottery waiting list.
+     *
+     * @param campsiteID The campsite whose lottery the entrant wants to leave.
+     * @param userID The ID of the entrant leaving the lottery.
+     * @return True if the entrant was successfully removed.
+     */
+    suspend fun leaveWaitingList(
+        campsiteID: String,
+        userID: String
+    ): Boolean {
+
+        if (campsiteID.isBlank() || userID.isBlank()) {
+            return false
+        }
+
+        val lotteryRef = lotteriesRef.document(campsiteID)
+
+        // We use a transaction to prevent conflicting waiting list updates
+        return db.runTransaction { transaction ->
+
+            val document = transaction.get(lotteryRef)
+
+            // Check that the lottery exists
+            if (!document.exists()) {
+                return@runTransaction false
+            }
+
+            // Entrants can only leave before the lottery draw starts
+            val status = document.getString("status")
+
+            if (status != "OPEN" && status != "FULL") {
+                return@runTransaction false
+            }
+
+            // Retrieve the current waiting list from Firebase
+            val rawWaitingList = document.get("waitingList")
+
+            val waitingList = when (rawWaitingList) {
+                null -> emptyList<Any>()
+                is List<*> -> rawWaitingList
+                else -> throw IllegalStateException(
+                    "Invalid waiting list"
+                )
+            }
+
+            // Check whether the entrant is actually registered
+            val hasJoined = waitingList.any { entry ->
+                (entry as? Map<*, *>)?.get("id") == userID
+            }
+
+            if (!hasJoined) {
+                return@runTransaction false
+            }
+
+            // Remove only the entrant whose ID matches
+            val updatedWaitingList = waitingList.filterNot { entry ->
+                (entry as? Map<*, *>)?.get("id") == userID
+            }
+
+            // Save the updated waiting list in Firebase
+            transaction.update(
+                lotteryRef,
+                "waitingList",
+                updatedWaitingList
+            )
+
+            // If the lottery was full, check whether registration is still open
+            if (status == "FULL") {
+
+                val now = Timestamp.now()
+
+                val start = document.getTimestamp(
+                    "registrationStartTimestamp"
+                ) ?: document.getTimestamp("startTimestamp")
+
+                val end = document.getTimestamp(
+                    "registrationEndTimestamp"
+                ) ?: document.getTimestamp("endTimestamp")
+
+                // Reopen the lottery if registration is still active
+                if (start != null &&
+                    end != null &&
+                    now >= start &&
+                    now < end
+                ) {
+                    transaction.update(
+                        lotteryRef,
+                        "status",
+                        "OPEN"
+                    )
+                }
+            }
+
+            true
+
+        }.await()
+    }
+
+
+    suspend fun getLotteryByCampsiteIDSuspend(
+        campsiteID: String
+    ): Lottery? {
+        return try {
+            val document = lotteriesRef
+                .document(campsiteID)
+                .get()
+                .await()
+
+            if (document.exists()) {
+                document.toObject(Lottery::class.java)
+            } else {
+                null
+            }
+
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            println("Error retrieving lottery: ${e.message}")
+            null
+        }
+    }
+
+
 }
+
+

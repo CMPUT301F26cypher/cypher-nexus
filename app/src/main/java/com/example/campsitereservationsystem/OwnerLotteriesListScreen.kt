@@ -10,17 +10,21 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -31,10 +35,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.campsitereservationsystem.OwnerCampsitesPath.Campsite
 import com.example.campsitereservationsystem.OwnerCampsitesPath.CampsiteRepository
+import com.google.firebase.Timestamp
 
 @Composable
 fun OwnerLotteriesListScreen(
@@ -42,23 +48,34 @@ fun OwnerLotteriesListScreen(
     campsiteRepository: CampsiteRepository,
     lotteryRepository: LotteryRepository,
     onRegisterLottery: (List<Campsite>) -> Unit,
+    onUpdateClick: (Lottery, Campsite) -> Unit,
+    onParticipantsClick: (Lottery, Campsite) -> Unit,
     onBack: () -> Unit
 ) {
     var campsites by remember {
         mutableStateOf(emptyList<Campsite>())
     }
 
-    //owners campsites with a lottery
+    // Owners campsites with a lottery
     var lotteryCampsites by remember {
         mutableStateOf(emptyList<Campsite>())
     }
 
-    //owners campsites without a lottery
+    // Owners campsites without a lottery
     var noLotteryCampsites by remember {
         mutableStateOf(emptyList<Campsite>())
     }
 
-    //retrive the campsites of the owner
+    //keep track of which lottery the owner is trying to delete
+    var lotteryToDelete by remember {
+        mutableStateOf<Lottery?>(null)
+    }
+
+    var lotteryEndDates by remember {
+        mutableStateOf<Map<String, Timestamp>>(emptyMap())
+    }
+
+    // Retrieve the campsites belonging to the owner
     LaunchedEffect(user?.id) {
         if (user != null) {
             campsites = campsiteRepository.getByOwner(user.id)
@@ -67,90 +84,350 @@ fun OwnerLotteriesListScreen(
         }
     }
 
+    // Separate campsites depending on whether they have a lottery
     LaunchedEffect(campsites) {
-        //val matchingCampsites = mutableListOf<Campsite>()
+        lotteryCampsites = emptyList()
+        noLotteryCampsites = emptyList()
+        lotteryEndDates = emptyMap()
 
+        if (campsites.isEmpty()) return@LaunchedEffect
+
+        var completedRequests = 0
         for (campsite in campsites) {
+
             lotteryRepository.getLotteryByCampsiteID(campsite.id) { lottery ->
-                if (lottery != null) {
+                if (lottery != null && lottery.status != "COMPLETED") {
                     lotteryCampsites = lotteryCampsites + campsite
-                }else{
+                    lottery.registrationEndTimestamp?.let { timestamp ->
+                        lotteryEndDates =
+                            lotteryEndDates + (campsite.id to timestamp)
+                    }
+                } else {
                     noLotteryCampsites = noLotteryCampsites + campsite
+                }
+                completedRequests++
+                // Only sort once all requests have completed
+                if (completedRequests == campsites.size) {
+                    lotteryCampsites = lotteryCampsites.sortedBy {
+                        lotteryEndDates[it.id]?.toDate()?.time ?: Long.MIN_VALUE
+                    }
                 }
             }
         }
     }
-    //A box is used to allow the back button to be in the bottom left at all times
-    Box(
+
+    val green = Color(0xFF819F5C)
+
+    val buttonColors = ButtonDefaults.buttonColors(
+        containerColor = green,
+        contentColor = Color.Black
+    )
+
+    Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(16.dp) // Adds spacing from the screen edges
+            .padding(16.dp)
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.fillMaxSize()
-        ) {
-            Spacer(modifier = Modifier.height(5.dp))
-            Text(
-                text = "My Lotteries",
-                fontSize = 40.sp
+
+        // Screen title
+        Text(
+            text = "My Lotteries",
+            fontSize = 40.sp,
+            modifier = Modifier.align(
+                Alignment.CenterHorizontally
             )
+        )
 
-            Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(16.dp))
 
-            Button(
-                modifier = Modifier.size(
+        // Register Lottery button
+        Button(
+            onClick = {
+                onRegisterLottery(noLotteryCampsites)
+            },
+            modifier = Modifier
+                .align(Alignment.CenterHorizontally)
+                .size(
                     width = 275.dp,
                     height = 50.dp
                 ),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFF819F5C)
-                ),
-                onClick = {onRegisterLottery(noLotteryCampsites)}
-                //onClick = {null}
-            ){
-                Text(
-                    text = "Register Lottery",
-                    fontSize = 15.sp,
-                    color = Color.Black
-                )
-            }
-
-            //add campsite button goes here
-
-            //LazyColumn for the list allows it to be scrollable
-            LazyColumn(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier
-                    .fillMaxSize()
-            ) {
-                items(lotteryCampsites.size) { index ->
-                    val campsite = lotteryCampsites[index]
-
-                    //can reuse CampsiteListCards() for this as they both have the same format
-                    CampsiteListCards(
-                        campsite.name,
-                        campsite.location
-                    )
-                }
-            }
-        }
-
-        //Back button in the bottom left
-        Button(
-            onClick = { onBack() },
-            modifier = Modifier
-                .align(Alignment.BottomStart)
-                .scale(1.2f),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = Color(0xFF819F5C)
-            )
+            colors = buttonColors
         ) {
             Text(
-                text = "Back",
+                text = "Register Lottery",
+                fontSize = 15.sp,
                 color = Color.Black
             )
         }
-    }
 
+        Spacer(modifier = Modifier.height(24.dp))
+
+        // Scrollable list of campsites with lotteries
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+
+            // Display a message if there are no lotteries
+            if (lotteryCampsites.isEmpty()) {
+                item {
+                    Text(
+                        text = "You have no registered lotteries."
+                    )
+                }
+            }
+
+            items(lotteryCampsites.size) { index ->
+                val campsite = lotteryCampsites[index]
+
+                // Reuse the separate campsite card function
+                LotteryListCards(
+                    campsite,
+                    campsite.name,
+                    campsite.location,
+                    onDeleteClick = {
+                        lotteryRepository.getLotteryByCampsiteID(
+                            campsite.id
+                        ) { lottery ->
+                            lotteryToDelete = lottery
+                        }
+                    },
+                    onUpdateClick = {
+                        lotteryRepository.getLotteryByCampsiteID(
+                            campsite.id
+                        ) { lottery ->
+                            if (lottery != null) {
+                                onUpdateClick(lottery, campsite)
+                            }
+                        }
+                    },
+                    onParticipantsClick = {
+                        lotteryRepository.getLotteryByCampsiteID(campsite.id) { lottery ->
+                            if (lottery != null) {
+                                onParticipantsClick(lottery, campsite)
+                            }
+                        }
+                    }
+                )
+            }
+        }
+        // Display the delete confirmation dialog
+
+        lotteryToDelete?.let { lottery ->
+
+            DeleteLottery(
+                lottery = lottery,
+
+                onDismiss = {
+                    lotteryToDelete = null
+                },
+
+                onDeleteLottery = { selectedLottery ->
+
+                    lotteryRepository.deleteLottery(
+                        selectedLottery,
+
+                        onSuccess = {
+
+                            // Remove the campsite from the lottery list
+                            lotteryCampsites =
+                                lotteryCampsites.filterNot {
+                                    it.id == selectedLottery.campsiteID
+                                }
+
+                            // Add the campsite back to available campsites
+                            val campsite = campsites.find {
+                                it.id == selectedLottery.campsiteID
+                            }
+
+                            if (campsite != null) {
+                                noLotteryCampsites =
+                                    noLotteryCampsites + campsite
+                            }
+
+                            // Close the dialog after successful deletion
+                            lotteryToDelete = null
+                        },
+
+                        onFailure = { exception ->
+
+                            println(
+                                "Failed to delete lottery: ${exception.message}"
+                            )
+
+                        }
+                    )
+                }
+            )
+        }
+
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        // Back button
+        Button(
+            onClick = onBack,
+            colors = buttonColors,
+            shape = RoundedCornerShape(8.dp)
+        ) {
+            Text("Back")
+        }
+    }
+}
+
+
+@Composable
+fun LotteryListCards(
+    campsite: Campsite,
+    name: String,
+    location: String,
+    onDeleteClick: () -> Unit,
+    onUpdateClick: () -> Unit,
+    onParticipantsClick: () -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = Color(0xFFE0E0E0),
+            contentColor = Color.Black
+        )
+    ) {
+
+        Column(
+            modifier = Modifier.padding(16.dp)
+        ) {
+
+            // Campsite information
+            Column(
+                modifier = Modifier.fillMaxWidth()
+            ) {
+
+                Text(
+                    text = name,
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold
+                )
+
+                Spacer(
+                    modifier = Modifier.height(8.dp)
+                )
+
+                Text(
+                    text = location,
+                    fontSize = 14.sp
+                )
+            }
+
+            Spacer(
+                modifier = Modifier.height(12.dp)
+            )
+
+            // Campsite action buttons
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+
+                LotteryListButtons(
+                    text ="Update",
+                    modifier = Modifier.weight(1f),
+                    onClick ={ onUpdateClick() }
+                )
+
+                LotteryListButtons(
+                    text ="Delete",
+                    modifier = Modifier.weight(1f),
+                    onClick = { onDeleteClick() }
+                )
+
+                LotteryListButtons(
+                    text ="Participants",
+                    modifier = Modifier.weight(1f),
+                    onClick ={ onParticipantsClick() }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun LotteryListButtons(
+    text: String,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Button(
+        onClick = onClick,
+        modifier = modifier,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = Color(0xFF819F5C),
+            contentColor = Color.Black
+        ),
+        shape = RoundedCornerShape(8.dp),
+        contentPadding = PaddingValues(
+            horizontal = 4.dp,
+            vertical = 8.dp
+        )
+    ) {
+        Text(
+            text = text,
+            fontSize = 13.sp,
+            color = Color.Black
+        )
+    }
+}
+
+
+
+@Composable
+fun DeleteLottery(
+    lottery: Lottery,
+    onDismiss: () -> Unit,
+    onDeleteLottery: (Lottery) -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+
+        containerColor = Color.White,
+        titleContentColor = Color.Black,
+        textContentColor = Color.Black,
+
+        title = {
+            Text("Delete Lottery?")
+        },
+
+        text = {
+            Text(
+                "Are you sure you want to delete this lottery? " +
+                        "This action cannot be undone."
+            )
+        },
+
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    onDeleteLottery(lottery)
+                },
+                colors = ButtonDefaults.textButtonColors(
+                    contentColor = Color(0xFFB3261E)
+                )
+            ) {
+                Text("Delete")
+            }
+        },
+
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                colors = ButtonDefaults.textButtonColors(
+                    contentColor = Color(0xFF819F5C)
+                )
+            ) {
+                Text("Cancel")
+            }
+        }
+    )
 }

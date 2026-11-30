@@ -27,6 +27,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.ui.graphics.Color
 
 /*
     ProfileScreen.kt
@@ -52,6 +55,7 @@ fun ProfileScreen(
 ) {
 
     val context = LocalContext.current
+    val green = Color(0xFF819F5C)
 
     var name by remember { mutableStateOf(user.name) }
     var email by remember { mutableStateOf(user.email) }
@@ -96,17 +100,28 @@ fun ProfileScreen(
     val isAdmin = Role.ADMIN in user.roles
     var wantsOwner by remember { mutableStateOf(Role.OWNER in user.roles) }
 
-    Column(
+    MaterialTheme(
+        colorScheme = MaterialTheme.colorScheme.copy(
+            primary = green,
+            onPrimary = Color.Black,
+            outline = green,
+            surfaceTint = green
+        )
+    ) {
+        Column(
         modifier = Modifier
             .fillMaxSize()
             .statusBarsPadding()
             .padding(16.dp)
             .verticalScroll(rememberScrollState())
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onBack) { Text("Back") }
-            Text("Profile", style = MaterialTheme.typography.titleLarge)
-        }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Button(onClick = onBack) { Text("Back") }
+                Text("Profile", style = MaterialTheme.typography.titleLarge)
+            }
         Spacer(Modifier.height(8.dp))
 
         // Profile Photo US 01.08.02
@@ -132,7 +147,8 @@ fun ProfileScreen(
                 } else {
                     Text(
                         user.name.take(1).uppercase(),
-                        style = MaterialTheme.typography.headlineLarge
+                        style = MaterialTheme.typography.headlineLarge,
+                        color = Color.Black
                     )
                 }
             }
@@ -151,7 +167,11 @@ fun ProfileScreen(
                         onClick = {
                             imageBytes = null
                             imageChanged = true
-                        }
+                        },
+                        border = BorderStroke(1.dp, green),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            contentColor = Color.Black
+                        )
                     ) {
                         Text("Remove Photo")
                     }
@@ -230,29 +250,44 @@ fun ProfileScreen(
         }
         Spacer(Modifier.height(8.dp))
 
-        OutlinedButton(
-            onClick = { showDeleteDialog = true },
-            modifier = Modifier.fillMaxWidth()
-        ) { Text("Delete Profile") }
+            OutlinedButton(
+                onClick = { showDeleteDialog = true },
+                modifier = Modifier.fillMaxWidth(),
+                border = BorderStroke(1.dp, green),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    contentColor = Color.Black
+                )
+            ) { Text("Delete Profile") }
     }
 
 
-    if (showDeleteDialog) {
-        AlertDialog(
-            onDismissRequest = { showDeleteDialog = false },
-            title = { Text("Delete Profile") },
-            text = { Text("Are you sure you want to delete profile?") },
-            confirmButton = {
-                TextButton(onClick = {
-                    showDeleteDialog = false
-                    onDelete()
-                }) { Text("Delete") }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = { showDeleteDialog = false }
-                ) { Text("Cancel") }
-            }
-        )
-    }
-}
+        if (showDeleteDialog) {
+            AlertDialog(
+                onDismissRequest = { showDeleteDialog = false },
+                containerColor = MaterialTheme.colorScheme.surface,
+                title = { Text("Delete Profile") },
+                text = { Text("Are you sure you want to delete profile?") },
+                confirmButton = {
+                    Button(
+                        onClick = {
+                            showDeleteDialog = false
+                            onDelete()
+                        }
+                    ) {
+                        Text("Delete")
+                    }
+                },
+                dismissButton = {
+                    TextButton(
+                        onClick = { showDeleteDialog = false },
+                        colors = ButtonDefaults.textButtonColors(
+                            contentColor = Color(0xFF587437)
+                        )
+                    ) {
+                        Text("Cancel")
+                    }
+                }
+            )
+        }
+    } // MaterialTheme
+} // ProfileScreen
