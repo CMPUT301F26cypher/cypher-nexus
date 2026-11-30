@@ -39,6 +39,7 @@ import androidx.activity.compose.BackHandler
 fun OwnerHomeScreen(
     onMyCampsites: () -> Unit,
     onMyLotteries: () -> Unit,
+    onMultiLotteries: () -> Unit,
     onOwnerReservations: () -> Unit,
     onOwnerNotifications: () -> Unit,
     onInbox: () -> Unit,
@@ -72,6 +73,13 @@ fun OwnerHomeScreen(
             //MY LOTTERIES
             OwnerHomeScreenButtons("My Lotteries") {
                 onMyLotteries()
+            }
+
+            Spacer(modifier = Modifier.height(25.dp))
+
+            //MY LOTTERIES
+            OwnerHomeScreenButtons("Multi Owner Lotteries") {
+                onMultiLotteries()
             }
 
             Spacer(modifier = Modifier.height(25.dp))

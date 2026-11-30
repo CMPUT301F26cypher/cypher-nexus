@@ -17,7 +17,7 @@ import com.google.firebase.firestore.SetOptions
  * "bookedDates" is written by the entrant Booking (Frames 56-59), so an owner can never erase a booking.
  */
 class AvailabilityRepository(
-    db: FirebaseFirestore = FirebaseFirestore.getInstance()
+    private val db: FirebaseFirestore = FirebaseFirestore.getInstance()
 ) {
     private val schedules = db.collection("availabilitySchedules")
 
@@ -51,6 +51,23 @@ class AvailabilityRepository(
 
         // merge() changes only "availableDates" and keeps "bookedDates" as it is.
         schedules.document(campsiteId).set(data, SetOptions.merge())
+            .addOnSuccessListener { onResult(true) }
+            .addOnFailureListener { onResult(false) }
+    }
+
+    /** Saves the same open nights to several schedule documents at once (all or nothing). */
+    fun saveAvailableDatesToAll(
+        documentIds: Collection<String>,
+        availableDates: Set<String>,
+        onResult: (Boolean) -> Unit
+    ) {
+        val data = mapOf("availableDates" to availableDates.sorted())
+        val batch = db.batch()
+        for (id in documentIds) {
+            // merge keeps each campsite's existing "bookedDates"
+            batch.set(schedules.document(id), data, SetOptions.merge())
+        }
+        batch.commit()
             .addOnSuccessListener { onResult(true) }
             .addOnFailureListener { onResult(false) }
     }

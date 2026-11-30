@@ -251,4 +251,21 @@ class UserRepository(
             }
         }
     }
+
+    fun getUserById(
+        userId: String,
+        onResult: (User?) -> Unit
+    ) {
+        usersRef.document(userId).get()
+            .addOnSuccessListener { document ->
+                if (document.exists()) {
+                    onResult(toUser(document))
+                } else {
+                    onResult(null)
+                }
+            }
+            .addOnFailureListener {
+                onResult(null)
+            }
+    }
 }

@@ -49,12 +49,15 @@ import com.google.firebase.firestore.firestore
 import kotlinx.coroutines.tasks.await
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.setValue
+import com.example.campsitereservationsystem.AvailabilitySchedule
+import com.example.campsitereservationsystem.CalendarDates
+import com.example.campsitereservationsystem.MultiCampsiteLottery
+import com.example.campsitereservationsystem.MultiCampsiteLotteryRepository
+import com.google.firebase.Timestamp
 import com.mapbox.geojson.Point
 import com.mapbox.maps.extension.compose.MapboxMap
 import com.mapbox.maps.extension.compose.animation.viewport.rememberMapViewportState
-import com.example.campsitereservationsystem.AvailabilitySchedule
-import com.example.campsitereservationsystem.CalendarDates
-import com.google.firebase.Timestamp
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -75,6 +78,7 @@ fun EntrantCampsiteDetailsScreen(
     user: User,
     campsite: Campsite,
     reviewRepository: ReviewRepository,
+    MultiCampsiteLotteryRepository: MultiCampsiteLotteryRepository,
     availabilitySchedule: AvailabilitySchedule?,
     onJoinWaitingList: () -> Unit,
     onWriteReview: () -> Unit,
@@ -120,6 +124,26 @@ fun EntrantCampsiteDetailsScreen(
         mutableStateOf(true)
     }
 
+    val multiLotteryRepository = remember {
+        MultiCampsiteLotteryRepository()
+    }
+
+    var multiLottery by remember(campsite.id) {
+        mutableStateOf<MultiCampsiteLottery?>(null)
+    }
+
+    var isMultiLotteryLoading by remember(campsite.id) {
+        mutableStateOf(true)
+    }
+
+    var isAlreadyJoinedMulti by remember(campsite.id, user.id) {
+        mutableStateOf(false)
+    }
+
+    var isCheckingMultiWaitingList by remember(campsite.id, user.id) {
+        mutableStateOf(true)
+    }
+
     lottery?.let {
         if (it.status == "OPEN") {
             isLotteryActive = true
@@ -135,6 +159,25 @@ fun EntrantCampsiteDetailsScreen(
         }
 
              */
+    }
+    LaunchedEffect(campsite.id) {
+
+        isMultiLotteryLoading = true
+
+        try {
+
+            multiLottery = multiLotteryRepository
+                .getMultiLotteryForCampsite(campsite.id)
+
+        } catch (e: Exception) {
+
+            println("Error loading Multi Lottery: ${e.message}")
+            multiLottery = null
+
+        } finally {
+
+            isMultiLotteryLoading = false
+        }
     }
 
     LaunchedEffect(campsite.id, user.id, lottery?.campsiteID) {
@@ -161,6 +204,35 @@ fun EntrantCampsiteDetailsScreen(
                 isCheckingWaitingList = false
             }
         )
+    }
+
+    LaunchedEffect(campsite.id, user.id, multiLottery?.id) {
+
+        val currentLottery = multiLottery
+
+        if (currentLottery == null) {
+            isAlreadyJoinedMulti = false
+            isCheckingMultiWaitingList = false
+            return@LaunchedEffect
+        }
+
+        isCheckingMultiWaitingList = true
+
+        try {
+
+            // The waiting list is already stored in MultiCampsiteLottery
+            isAlreadyJoinedMulti = currentLottery.waitingList.any {
+                it.id == user.id
+            }
+
+        } catch (e: Exception) {
+
+            println("Error checking Multi Lottery waiting list: ${e.message}")
+
+        } finally {
+
+            isCheckingMultiWaitingList = false
+        }
     }
 
     val scope = rememberCoroutineScope()
@@ -424,6 +496,140 @@ fun EntrantCampsiteDetailsScreen(
                         isAlreadyJoined -> "Already Joined"
                         isLotteryActive -> "Join Waiting List"
                         else -> "Lottery Inactive"
+                    }
+                )
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            HorizontalDivider()
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Text(
+                text = "Multi Campsite Lottery",
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Spacer(modifier = Modifier.height(12.dp))
+            when {
+
+                isMultiLotteryLoading -> {
+
+                    Text(
+                        text = "Checking for active Multi Lotteries...",
+                        modifier = Modifier.fillMaxWidth(),
+                        textAlign = TextAlign.Center
+                    )
+                }
+
+                multiLottery != null -> {
+
+                    val otherCampsites = multiLottery!!.campsiteNames
+                        .filter { it != campsite.name }
+
+                    Text(
+                        text = "This campsite is participating in a Multi Lottery with:",
+                        fontWeight = FontWeight.Medium
+                    )
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    otherCampsites.forEach { name ->
+
+                        Text(
+                            text = "• $name",
+                            fontSize = 16.sp
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Text(
+                        text = if (isAlreadyJoinedMulti) {
+                            "Already Joined"
+                        } else {
+                            "Join the shared waiting list to participate in this Multi Lottery."
+                        },
+                        color = if (isAlreadyJoinedMulti) darkGreen else Color.Gray,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+
+                else -> {
+
+                    Text(
+                        text = "There is no active Multi Lottery for this campsite.",
+                        color = Color.Gray,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+
+            Button(
+
+                onClick = {
+
+                    val currentLottery = multiLottery
+
+                    if (currentLottery != null) {
+
+                        scope.launch {
+
+                            val joined = multiLotteryRepository.joinMultiWaitingList(
+                                lotteryId = currentLottery.id,
+                                entrant = user
+                            )
+
+                            if (joined) {
+                                isAlreadyJoinedMulti = true
+                            }
+                        }
+                    }
+                },
+
+                enabled = multiLottery != null &&
+                        !isAlreadyJoinedMulti &&
+                        !isCheckingMultiWaitingList &&
+                        !isMultiLotteryLoading,
+
+                modifier = Modifier.fillMaxWidth(),
+
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = if (
+                        multiLottery != null &&
+                        !isAlreadyJoinedMulti
+                    ) {
+                        green
+                    } else {
+                        green.copy(alpha = 0.5f)
+                    },
+                    contentColor = Color.Black,
+                    disabledContainerColor = green.copy(alpha = 0.5f),
+                    disabledContentColor = Color.Black
+                )
+
+            ) {
+
+                Text(
+                    text = when {
+
+                        isMultiLotteryLoading ->
+                            "Checking Multi Lottery..."
+
+                        multiLottery == null ->
+                            "No Active Multi Lottery"
+
+                        isAlreadyJoinedMulti ->
+                            "Already Joined"
+
+                        else ->
+                            "Join Multi Lottery Waiting List"
                     }
                 )
             }
@@ -847,4 +1053,3 @@ private fun formatLotteryTimestamp(timestamp: Timestamp?): String {
     return timestamp.toDate().toInstant()
         .atZone(ZoneId.systemDefault())
         .format(formatter)
-}
