@@ -39,6 +39,26 @@ import com.example.campsitereservationsystem.OwnerCampsitesPath.CampsiteReposito
 import com.google.firebase.Timestamp
 
 
+
+/**
+ * This screen displays all active multi-owner lotteries that the current
+ * owner is participating in.
+ *
+ * It retrieves the owner's accepted multi-owner invitation groups from
+ * Firebase and displays each group along with its name, participating
+ * campsites, and number of participating owners.
+ *
+ * The owner can select a group to proceed with setting the availability
+ * for a multi-owner lottery. A loading indicator is displayed while the
+ * groups are being retrieved, and a message is shown if no active groups
+ * are found.
+ *
+ * @param user The currently logged-in user.
+ * @param inviteRepository The repository used to retrieve multi-owner invitations.
+ * @param onCreateLottery Called when the owner selects a group to set up
+ * its lottery availability. Passes the selected group's invitations.
+ * @param onBack Called when the owner wants to return to the previous screen.
+ */
 @Composable
 fun OwnerMultiLotteries(
     user: User?,

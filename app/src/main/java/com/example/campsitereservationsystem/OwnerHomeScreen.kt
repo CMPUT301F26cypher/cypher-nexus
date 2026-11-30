@@ -35,6 +35,28 @@ import androidx.activity.compose.BackHandler
 /*
 
  */
+
+/**
+ * This screen displays the home page for a campsite owner.
+ *
+ * It provides navigation buttons that allow the owner to access their
+ * campsites, lotteries, multi-owner lotteries, reservations and notifications.
+ *
+ * The screen also provides access to the inbox and sign-out functionality.
+ * If the owner is accessing the screen through the admin view, an additional
+ * button allows them to return to the admin view. The device back button
+ * also returns the user to the admin view when this option is available.
+ *
+ * @param onMyCampsites Called when the owner wants to view their campsites.
+ * @param onMyLotteries Called when the owner wants to view their lotteries.
+ * @param onMultiLotteries Called when the owner wants to view multi-owner lotteries.
+ * @param onOwnerReservations Called when the owner wants to view their reservations.
+ * @param onOwnerNotifications Called when the owner wants to view their notifications.
+ * @param onInbox Called when the owner wants to open their inbox.
+ * @param onSignOut Called when the owner wants to sign out.
+ * @param onReturnToAdmin Called when the user wants to return to the admin view.
+ * Defaults to null when the return option is unavailable.
+ */
 @Composable
 fun OwnerHomeScreen(
     onMyCampsites: () -> Unit,
@@ -129,9 +151,15 @@ fun OwnerHomeScreen(
 }
 
 
-/*
-Creates a button with a specific formating that is used for the Owner Home Screen.
-When clicked the button sets a passed boolean to true when clicked.
+/**
+ * This composable creates a reusable navigation button for the owner home screen.
+ *
+ * The button displays the provided text using a consistent style and layout.
+ * When clicked, it executes the supplied callback to navigate to the
+ * corresponding section of the application.
+ *
+ * @param buttonText The text displayed inside the button.
+ * @param onClick The action performed when the button is clicked.
  */
 @Composable
 fun OwnerHomeScreenButtons(

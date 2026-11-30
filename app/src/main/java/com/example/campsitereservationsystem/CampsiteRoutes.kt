@@ -36,7 +36,6 @@ import com.example.campsitereservationsystem.OwnerCampsitesPath.OwnerCampsitesSc
 import com.example.campsitereservationsystem.EntrantPath.EntrantCampsiteDetailsScreen
 import com.example.campsitereservationsystem.EntrantPath.EntrantCampsiteListScreen
 import com.example.campsitereservationsystem.EntrantPath.QRCodeManager
-import com.example.campsitereservationsystem.EntrantPath.QRCodeScannerScreen
 import com.example.campsitereservationsystem.EntrantPath.QRCodeScreen
 import com.example.campsitereservationsystem.review.ReviewRepository
 import com.example.campsitereservationsystem.EntrantPath.WriteReviewScreen

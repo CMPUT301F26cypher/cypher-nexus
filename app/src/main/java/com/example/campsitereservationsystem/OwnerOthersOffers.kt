@@ -14,6 +14,20 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 
+
+/**
+ * This screen displays all pending invitations received by a campsite owner.
+ *
+ * It retrieves the invitations from the invite repository and filters
+ * them to display only invitations with a pending status.
+ * It also displays a loading indicator while invitations are being retrieved
+ * and a message if the owner has no pending invitations.
+ *
+ * @param user The currently logged-in user.
+ * @param inviteRepository The repository used to retrieve and manage invitations.
+ * @param userRepository The repository used to retrieve information about other owners.
+ * @param onBack Called when the owner wants to return to the previous screen.
+ */
 @Composable
 fun OwnerOthersOffers(
     user: User?,
@@ -120,6 +134,22 @@ fun OwnerOthersOffers(
     }
 }
 
+
+/**
+ * This composable displays an individual invitation received from another campsite owner.
+ *
+ * It retrieves and displays the name of the owner who sent the invitation,
+ * along with the campsite name and location.
+ * It also allows the receiving owner to accept or reject the invitation.
+ * The invitation status is updated through the invite repository,
+ * and an error message is displayed if the response cannot be saved.
+ *
+ * @param ownerId The ID of the owner receiving the invitation.
+ * @param invite The invitation whose information will be displayed.
+ * @param inviteRepository The repository used to update the invitation status.
+ * @param userRepository The repository used to retrieve the sending owner's information.
+ * @param onResponded Called when the invitation has been successfully accepted or rejected.
+ */
 @Composable
 fun ReceivedInviteCard(
     ownerId: String,

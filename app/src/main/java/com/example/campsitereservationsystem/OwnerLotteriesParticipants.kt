@@ -23,6 +23,22 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.campsitereservationsystem.OwnerCampsitesPath.Campsite
 
+
+/**
+ * This screen displays the participants registered on a campsite's lottery
+ * waiting list.
+ *
+ * It displays the campsite name and a scrollable list of all entrants
+ * currently registered for the selected lottery. Each participant is
+ * displayed in a separate card showing their name.
+ *
+ * The screen also provides a back button to allow the owner to return
+ * to the previous screen.
+ *
+ * @param lottery The lottery containing the list of registered participants.
+ * @param campsite The campsite associated with the selected lottery.
+ * @param onBack Called when the owner clicks the back button.
+ */
 @Composable
 fun OwnerLotteriesParticipants(
     lottery: Lottery,

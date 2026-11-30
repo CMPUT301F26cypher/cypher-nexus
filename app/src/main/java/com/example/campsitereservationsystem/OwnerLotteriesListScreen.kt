@@ -42,6 +42,26 @@ import com.example.campsitereservationsystem.OwnerCampsitesPath.Campsite
 import com.example.campsitereservationsystem.OwnerCampsitesPath.CampsiteRepository
 import com.google.firebase.Timestamp
 
+/**
+ * This screen displays all lotteries belonging to the campsite owner.
+ *
+ * It retrieves the owner's campsites and separates them into campsites
+ * with active lotteries and campsites without lotteries. The owner can
+ * register new lotteries, update existing lotteries, view participants,
+ * and delete lotteries.
+ *
+ * The screen also displays a confirmation dialog before deleting a lottery
+ * and sorts existing lotteries by their registration end date.
+ *
+ * @param user The currently logged-in user.
+ * @param campsiteRepository Repository used to retrieve the owner's campsites.
+ * @param lotteryRepository Repository used to retrieve, update and delete lotteries.
+ * @param onRegisterLottery Called when the owner wants to register a lottery
+ * for campsites that do not currently have one.
+ * @param onUpdateClick Called when the owner wants to update an existing lottery.
+ * @param onParticipantsClick Called when the owner wants to view lottery participants.
+ * @param onBack Called when the owner wants to return to the previous screen.
+ */
 @Composable
 fun OwnerLotteriesListScreen(
     user: User?,
@@ -277,7 +297,20 @@ fun OwnerLotteriesListScreen(
     }
 }
 
-
+/**
+ * This composable displays a card containing information about a campsite
+ * with a registered lottery.
+ *
+ * The card displays the campsite's name and location, along with buttons
+ * that allow the owner to update or delete the lottery and view its participants.
+ *
+ * @param campsite The campsite associated with the lottery.
+ * @param name The name of the campsite.
+ * @param location The location of the campsite.
+ * @param onDeleteClick Called when the owner clicks the delete button.
+ * @param onUpdateClick Called when the owner clicks the update button.
+ * @param onParticipantsClick Called when the owner clicks the participants button.
+ */
 @Composable
 fun LotteryListCards(
     campsite: Campsite,
@@ -353,6 +386,17 @@ fun LotteryListCards(
     }
 }
 
+/**
+ * This composable creates a reusable button for the lottery list cards.
+ *
+ * The button displays the provided text and executes the supplied callback
+ * when clicked. It is used for actions such as updating or deleting a lottery
+ * and viewing its participants.
+ *
+ * @param text The text displayed inside the button.
+ * @param modifier The modifier used to customise the button's layout and appearance.
+ * @param onClick The action performed when the button is clicked.
+ */
 @Composable
 fun LotteryListButtons(
     text: String,
@@ -382,6 +426,17 @@ fun LotteryListButtons(
 
 
 
+/**
+ * This composable displays a confirmation dialog before deleting a lottery.
+ *
+ * The dialog asks the owner to confirm whether they want to delete the selected
+ * lottery. The owner can either confirm the deletion or cancel the action.
+ *
+ * @param lottery The lottery selected for deletion.
+ * @param onDismiss Called when the owner cancels or dismisses the dialog.
+ * @param onDeleteLottery Called when the owner confirms the deletion.
+ * Passes the selected lottery to the deletion callback.
+ */
 @Composable
 fun DeleteLottery(
     lottery: Lottery,

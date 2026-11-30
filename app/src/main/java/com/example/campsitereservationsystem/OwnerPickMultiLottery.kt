@@ -37,6 +37,27 @@ import com.example.campsitereservationsystem.OwnerCampsitesPath.CampsiteReposito
 import com.google.firebase.Timestamp
 
 
+
+/**
+ * This screen allows a campsite owner to select multiple campsites
+ * for which they want to create a lottery.
+ *
+ * The function retrieves all campsites and filters out campsites
+ * owned by the current user. It also checks whether an existing
+ * lottery has finished its booking period before making a campsite
+ * available for selection.
+ *
+ * The owner can select multiple eligible campsites and confirm
+ * their selection or return to the previous screen.
+ *
+ * @param user The currently logged-in user.
+ * @param campsiteRepository Repository used to retrieve campsite information.
+ * @param lotteryRepository Repository used to retrieve lottery information.
+ * @param userRepository Repository used to retrieve user information.
+ * @param onBack Called when the owner wants to return to the previous screen.
+ * @param onConfirm Called with the IDs of the selected campsites when
+ * the owner confirms their selection.
+ */
 @Composable
 fun OwnerPickMultiLottery(
     user: User?,
@@ -173,6 +194,28 @@ fun OwnerPickMultiLottery(
     }
 }
 
+
+
+/**
+ * This composable displays a card containing information about a campsite
+ * that can be selected for a multiple-lottery registration.
+ *
+ * The card displays the campsite name, location and owner's name.
+ * It also includes a checkbox that allows the owner to select or
+ * deselect the campsite.
+ *
+ * The owner's name is retrieved from the user repository using
+ * the campsite owner's ID.
+ *
+ * The card's background colour changes depending on whether
+ * the campsite is currently selected.
+ *
+ * @param campsite The campsite whose information will be displayed.
+ * @param userRepository Repository used to retrieve the campsite owner's information.
+ * @param isSelected Indicates whether the campsite is currently selected.
+ * @param onSelectionChange Called when the campsite's selection state changes.
+ * Passes true if selected or false if deselected.
+ */
 
 
 @Composable
