@@ -456,6 +456,7 @@ fun CampsiteApp() {
             )
         }
 
+        /*
         //My Campsites Screens****************************
 
         //Campsite list screen
@@ -481,6 +482,7 @@ fun CampsiteApp() {
                 }
             )
         }
+         */
 
         //My Lotteries Screens****************************
         composable(OWNER_LOTTERIES) { page ->
