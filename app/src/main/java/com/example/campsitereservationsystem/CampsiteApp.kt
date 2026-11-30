@@ -270,7 +270,7 @@ fun CampsiteApp() {
 
     // Keeping the same button destinations that the team wired up in MainActivity.
     // Starting at Welcome and registering the other screens on the same stack.
-    NavHost(navController = navController, startDestination = WELCOME) {
+    NavHost(navController = navController, startDestination = ACCOUNT) {
         composable(WELCOME) { page ->
             // Opening Welcome screen and its original four actions.
             // Keeping the original Welcome actions.
@@ -1144,9 +1144,10 @@ private fun ImageTestRoute(onBack: () -> Unit) {
     DisposableEffect(notifications) {
         onDispose { notifications.stopNotifications() }
     }
+    /*
     ImageUploadTestScreen(
         onBack = onBack,
         notificationController = notifications,
         user = demoCamper
-    )
+    ) */
 }
