@@ -15,7 +15,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.campsitereservationsystem.NotificationRow
 
-
+/**
+ * Notifications from Firestore are displayed in descending order by timestamp.
+ * For Admin message review only messages sent by owners to entrants are display.
+ * For Admin notification review all notifications are displays.
+ *
+ * @param userID - id of current user(admin)
+ * @param showOnlyMessages - identifies which screen is opened(Message or Notification Review)
+ * @param onBack - callback for returning to admin menu screen
+ */
 @Composable
 fun AdminNotificationReview(
     userID: String,

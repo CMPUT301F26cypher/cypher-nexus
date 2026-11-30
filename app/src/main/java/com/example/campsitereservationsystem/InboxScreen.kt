@@ -12,6 +12,15 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.Color
 import android.text.format.DateFormat
 
+/**
+ * Displays notifications received by current user.
+ * Retrieves received notifications from Firestore and displays
+ * them in descending order by timestamp. Updates when
+ * new notifications are received by user.
+ *
+ * @param userID - id of current user
+ * @param onBack - callback for returning to the previous screen
+ */
 @Composable
 fun InboxScreen(
     userID: String,
@@ -26,6 +35,7 @@ fun InboxScreen(
 
     val userRepo = remember {UserRepository()}
     var users by remember{mutableStateOf<List<User>>(emptyList())}
+
 
     LaunchedEffect(userRepo) {
         userRepo.getAllUsers {
@@ -49,7 +59,7 @@ fun InboxScreen(
         Text("Inbox", fontSize = 30.sp)
 
         Spacer(modifier = Modifier.height(25.dp))
-
+        //Displays notifications in list
         LazyColumn(
             modifier = Modifier
                 .weight(1f)
@@ -83,13 +93,22 @@ fun InboxScreen(
     }
 }
 
-//Reusable Notification row for inbox and admin review
+/**
+ * Creates a reusable notification for inbox and
+ * notification review screens. Displays sender name, message,
+ * and timestamp. Receiver is display for Admin Notification Review
+ *
+ * @param notification
+ * @param sender - name of the notification sender
+ * @param receiver - name of notification receiver
+ */
 @Composable
 fun NotificationRow(
     notification: Notification,
     sender: String,
     receiver: String? = null
 ) {
+    // Convert timestamp to normal format
     val timestamp = DateFormat.format(
         "MMM dd, yyyy - hh:mm a",
         notification.timestamp

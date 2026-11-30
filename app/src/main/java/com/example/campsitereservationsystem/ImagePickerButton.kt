@@ -8,21 +8,21 @@ import androidx.compose.runtime.Composable
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 /**
- * API's/LIBRARIES NEEDED:
- *  -Android Studio Picker
  *
  *
- * Utilize uri - address of selected photo
- * Photopicker reuses same lines just going to make
+ * Utilize uri - address of selected
+ * Photo picker reuses same lines just going to make
  * a helper function to open photo picker and return uri of photo
+ * Reusable button for selecting images, passes selected image
+ * URI to calling screen.
  *
- * Can add parameters in future if I need to add different button design
- * for specific pages
+ * @param onImageSelected - callback that receives the URI of selected image
  */
 @Composable
 fun ImagePickerButton(
     onImageSelected: (Uri) -> Unit //Returns selected image URI
 ){
+    //Initialize photo picker
     val imagePickerLauncher = rememberLauncherForActivityResult(PickVisualMedia()) { uri ->
         if (uri != null){
             onImageSelected(uri)
@@ -30,6 +30,7 @@ fun ImagePickerButton(
         }
     }
 
+    // Launch photo picker
     Button(
         onClick = {
             imagePickerLauncher.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))

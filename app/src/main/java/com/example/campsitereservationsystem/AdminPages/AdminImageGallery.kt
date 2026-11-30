@@ -19,6 +19,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.Color
 
+/**
+ * Provides screen for admins to review campsite and profile images.
+ * They can also remove images, and it will update for the rest of the app.
+ *
+ * @param onBack - callback for returning to admin home screen
+ */
 @Composable
 fun AdminImageGallery(
     onBack: () -> Unit
@@ -30,13 +36,12 @@ fun AdminImageGallery(
     var users by remember { mutableStateOf<List<User>>(emptyList()) }
     var campsites by remember { mutableStateOf<List<Campsite>>(emptyList()) }
 
-    // Get all campsites and users
+    // Retrieve all campsites and users when screen opens
     LaunchedEffect(Unit) {
+        try{
         userRepo.getAllUsers { loadedUsers ->
             users = loadedUsers
         }
-
-        try {
             campsites = campsiteRepo.getAll()
         } catch (e: Exception) {
             Log.e("AdminImageGallery", "Failed to retrieve campsites", e)
@@ -146,6 +151,14 @@ fun AdminImageGallery(
 
 }
 
+/**
+ * Creates reusable row for displaying an image in the admin image gallery.
+ * Also displays associated user's name or campsite name
+ *
+ * @param name - name of campsite or user
+ * @param imageBytes - byte array containing image data
+ * @param onRemove - callback executed after image removal confirmation
+ */
 @Composable
 private fun AdminImageRow(
     name: String,
