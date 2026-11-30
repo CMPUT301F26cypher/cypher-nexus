@@ -42,7 +42,13 @@ class Permissions {
         userId: String? = null,
         resourceOwnerId: String? = null
     ): Boolean {
-        return roles.any { role ->
+        val effectiveRoles = if (Role.ADMIN in roles) {
+            roles + listOf(Role.ENTRANT, Role.OWNER)
+        } else {
+            roles
+        }
+
+        return effectiveRoles.any { role ->
             val permitted = allowedActions[role]?.contains(action) == true
             when {
                 !permitted -> false

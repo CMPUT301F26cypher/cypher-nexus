@@ -23,7 +23,8 @@ fun EntrantBookingListScreen(
     onBack: () -> Unit,
     user: User?
 ) {
-    if (user == null || user.id.isBlank() || Role.ENTRANT !in user.roles) {
+    if (user == null || user.id.isBlank() || (Role.ENTRANT !in user.roles && Role.ADMIN !in user.roles)
+    ) {
         BackHandler(onBack = onBack)
         Column(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp)) {
             Text("Sign in as an entrant to book a campsite you have won.")

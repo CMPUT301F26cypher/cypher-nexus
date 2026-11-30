@@ -27,6 +27,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import com.example.campsitereservationsystem.reusableButtons.InboxButton
 import com.example.campsitereservationsystem.reusableButtons.SignOutButton
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.width
+import androidx.activity.compose.BackHandler
 
 /*
 
@@ -40,13 +45,20 @@ fun EntrantHomeScreen(
     onQRScan: () -> Unit,
     onEntrantProfile: () -> Unit,
     onInbox: () -> Unit,
-    onSignOut: () -> Unit
+    onSignOut: () -> Unit,
+    onReturnToAdmin: (() -> Unit)? = null
 ) {
-    Box(modifier = Modifier.fillMaxSize()) {
+    BackHandler(enabled = onReturnToAdmin != null) {
+        onReturnToAdmin?.invoke()
+    }
+    Box(modifier = Modifier.fillMaxSize().safeDrawingPadding()) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(bottom = 80.dp)
+                .verticalScroll(rememberScrollState())
         ) {
             //BROWSE CAMPSITES
             EntrantHomeScreenButtons("Browse Campsites") {
@@ -83,6 +95,23 @@ fun EntrantHomeScreen(
 
             EntrantHomeScreenButtons("Profile") {
                 onEntrantProfile()
+            }
+
+            //BACK
+            onReturnToAdmin?.let { returnToAdmin ->
+                Spacer(modifier = Modifier.height(16.dp))
+
+                Button(
+                    onClick = returnToAdmin,
+                    modifier = Modifier.width(300.dp),
+                    shape = RoundedCornerShape(5.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFFD9D9D9),
+                        contentColor = Color.Black
+                    )
+                ) {
+                    Text("Return to Admin View")
+                }
             }
         }
         SignOutButton(

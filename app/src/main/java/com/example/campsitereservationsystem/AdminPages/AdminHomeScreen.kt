@@ -20,6 +20,12 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import com.example.campsitereservationsystem.reusableButtons.InboxButton
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Row
+import com.example.campsitereservationsystem.reusableButtons.SignOutButton
 
 /*
 
@@ -31,13 +37,19 @@ fun AdminHomeScreen(
     onProfiles: () -> Unit,
     onCampsites: () -> Unit,
     onMessages: () -> Unit,
-    onInbox: () -> Unit
+    onInbox: () -> Unit,
+    onEntrantView: () -> Unit,
+    onOwnerView: () -> Unit,
+    onSignOut: () -> Unit
 ) {
-    Box(modifier = Modifier.fillMaxSize()) {
+    Box(modifier = Modifier.fillMaxSize().safeDrawingPadding()) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(bottom = 80.dp)
+                .verticalScroll(rememberScrollState())
         ) {
             //BROWSE CAMPSITES
             AdminMenuButtons("Image Gallery") {
@@ -72,7 +84,43 @@ fun AdminHomeScreen(
 
             Spacer(modifier = Modifier.height(25.dp))
 
+            Row(
+                modifier = Modifier.width(300.dp),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Button(
+                    onClick = onEntrantView,
+                    modifier = Modifier.width(140.dp),
+                    shape = RoundedCornerShape(5.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFF819F5C),
+                        contentColor = Color.Black
+                    )
+                ) {
+                    Text("Entrant View")
+                }
+
+                Button(
+                    onClick = onOwnerView,
+                    modifier = Modifier.width(140.dp),
+                    shape = RoundedCornerShape(5.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFF819F5C),
+                        contentColor = Color.Black
+                    )
+                ) {
+                    Text("Owner View")
+                }
+            }
         }
+
+        // Sign Out button
+        SignOutButton(
+            onClick = onSignOut,
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .padding(16.dp)
+        )
 
         // Inbox Button
         InboxButton(

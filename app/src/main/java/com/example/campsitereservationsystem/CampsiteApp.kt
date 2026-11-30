@@ -253,6 +253,19 @@ fun CampsiteApp() {
         }
     }
 
+    fun returnToAdmin() {
+        if (signedInCamper?.roles?.contains(Role.ADMIN) != true) return
+
+        if (!navController.popBackStack(ADMIN_SCREEN, inclusive = false)) {
+            navController.navigate(ADMIN_SCREEN) {
+                popUpTo(navController.graph.id) {
+                    inclusive = false
+                }
+                launchSingleTop = true
+            }
+        }
+    }
+
     // Keeping the same button destinations that the team wired up in MainActivity.
     // Starting at Welcome and registering the other screens on the same stack.
     NavHost(navController = navController, startDestination = WELCOME) {
@@ -331,7 +344,12 @@ fun CampsiteApp() {
                 onQRScan = { navController.openPage(page, SCAN_CAMPSITE_ROUTE) },
                 onEntrantProfile = { navController.openPage(page, ENTRANT_PROFILE) },
                 onInbox = {navController.openPage(page, INBOX)},
-                onSignOut = { signOut() }
+                onSignOut = { signOut() },
+                onReturnToAdmin = if (Role.ADMIN in currentUser.roles) {
+                    { returnToAdmin() }
+                } else {
+                    null
+                }
             )
         }
 
@@ -392,11 +410,30 @@ fun CampsiteApp() {
 
         //Entrant Profile page
         composable(ENTRANT_PROFILE) { page ->
-            EntrantProfileScreen(
-                onBack = {
-                    navController.closePage(page)
+            val user = signedInCamper
+
+            if (user != null) {
+                ProfileScreen(
+                    user = user,
+                    imageRepo = imageRepository,
+                    onSave = { updated ->
+                        userRepository.updateUser(updated)
+                        signedInCamper = updated
+                    },
+                    onDelete = {
+                        userRepository.delete(user) {
+                            signOut()
+                        }
+                    },
+                    onBack = {
+                        navController.closePage(page)
+                    }
+                )
+            } else {
+                LaunchedEffect(Unit) {
+                    signOut()
                 }
-            )
+            }
         }
 
         //*****************************OWNER_SCREEN AND SUBSEQUENT PAGES************************
@@ -408,7 +445,12 @@ fun CampsiteApp() {
                 onOwnerReservations = { navController.openPage(page, OWNER_RESERVATIONS) },
                 onOwnerNotifications = { navController.openPage(page, OWNER_NOTIFICATIONS) },
                 onInbox = {navController.openPage(page, INBOX)},
-                onSignOut = { signOut() }
+                onSignOut = { signOut() },
+                onReturnToAdmin = if (Role.ADMIN in currentUser.roles) {
+                    { returnToAdmin() }
+                } else {
+                    null
+                }
             )
         }
 
@@ -885,14 +927,17 @@ fun CampsiteApp() {
         }
 
         //*****************************ADMIN_SCREEN AND SUBSEQUENT PAGES************************
-        composable("admin_screen") { page ->
+        composable(ADMIN_SCREEN) { page ->
             AdminHomeScreen(
-                onImages = {navController.openPage(page, ADMIN_IMAGES)},
-                onNotifications = {navController.openPage(page, ADMIN_NOTIFICATIONS)},
-                onProfiles = {navController.openPage(page, ADMIN_PROFILES)},
-                onCampsites = {navController.openPage(page, ADMIN_CAMPSITES)},
-                onMessages = {navController.openPage(page, ADMIN_MESSAGES)},
-                onInbox = {navController.openPage(page, INBOX)}
+                onImages = { navController.openPage(page, ADMIN_IMAGES) },
+                onNotifications = { navController.openPage(page, ADMIN_NOTIFICATIONS) },
+                onProfiles = { navController.openPage(page, ADMIN_PROFILES) },
+                onCampsites = { navController.openPage(page, ADMIN_CAMPSITES) },
+                onMessages = { navController.openPage(page, ADMIN_MESSAGES) },
+                onInbox = { navController.openPage(page, INBOX) },
+                onEntrantView = { navController.openPage(page, ENTRANT_SCREEN) },
+                onOwnerView = { navController.openPage(page, OWNER_SCREEN) },
+                onSignOut = { signOut() }
             )
         }
 
@@ -1022,7 +1067,7 @@ fun CampsiteApp() {
         }
         composable(OWNER_WAITLIST) { page ->
             val owner = signedInCamper
-            if (owner != null && Role.OWNER in owner.roles) {
+            if (owner != null && (Role.OWNER in owner.roles || Role.ADMIN in owner.roles)) {
                 // campsites can be owned by deivce ID or owner ID
                 val myCampsites = ownerSites.filter { it.ownerId == owner.id || it.ownerId == owner.deviceId }
                 OwnerWaitingListScreen(

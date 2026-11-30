@@ -272,6 +272,7 @@ internal fun NavGraphBuilder.campsiteRoutes(
                 campsite = site,
                 reviewRepository = reviewRepository,
                 MultiCampsiteLotteryRepository = multiCampsiteLotteryRepository,
+                availabilitySchedule = reservationRepository.scheduleFor(site.id),
 
                 // Here we register the entrant in this waiting list
                 onJoinWaitingList = join@{
