@@ -45,6 +45,7 @@ fun InboxScreen(
             .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        Spacer(modifier = Modifier.height(24.dp))
         Text("Inbox", fontSize = 30.sp)
 
         Spacer(modifier = Modifier.height(25.dp))
