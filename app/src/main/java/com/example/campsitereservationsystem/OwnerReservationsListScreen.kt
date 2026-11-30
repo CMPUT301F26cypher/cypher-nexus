@@ -66,7 +66,8 @@ fun OwnerReservationsListScreen(
     }
     BackHandler { goBack() }
 
-    if (user == null || Role.OWNER !in user.roles) {
+    if (user == null || (Role.OWNER !in user.roles && Role.ADMIN !in user.roles)
+    ) {
         ReservationPage(title = "Reservations", onBack = onBack) {
             Text("Sign in as a campsite owner to see your reservations.")
         }

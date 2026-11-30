@@ -55,7 +55,8 @@ fun OwnerNotificationsListScreen(
             modifier = Modifier.fillMaxWidth()
         )
 
-        if (user == null || user.id.isBlank() || Role.OWNER !in user.roles) {
+        if (user == null || user.id.isBlank() || (Role.OWNER !in user.roles && Role.ADMIN !in user.roles)
+        ) {
             Text("Sign in as a campsite owner to view your sent notifications.")
             Spacer(Modifier.weight(1f))
         } else {
