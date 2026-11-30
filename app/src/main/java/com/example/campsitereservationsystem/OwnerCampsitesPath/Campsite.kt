@@ -31,4 +31,6 @@ data class Campsite(
     // Campsite categories
     val tags: List<String> = emptyList(),
     val rules: String = "",
+
+    var price: String = "15", //just as a default so all the campsites should have something
 )
