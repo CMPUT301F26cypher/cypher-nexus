@@ -46,7 +46,7 @@ class OwnerCampsiteUITest {
 
         composeTestRule.setContent {
             AddCampsiteScreen(
-                onSave = { _, name, location, _, _, occupancy, _, _, _, _ ->
+                onSave = { _, name, location, _, _, occupancy, _, _, _, _, _ ->
                     savedName = name
                     savedLocation = location
                     savedOccupancy = occupancy
@@ -88,7 +88,7 @@ class OwnerCampsiteUITest {
         composeTestRule.setContent {
             AddCampsiteScreen(
                 campsite = campsite,
-                onSave = { _, name, _, _, _, _, _, _, _,_ ->
+                onSave = { _, name, _, _, _, _, _, _, _, _, _ ->
                     updatedName = name
                 },
                 onCancel = {}
