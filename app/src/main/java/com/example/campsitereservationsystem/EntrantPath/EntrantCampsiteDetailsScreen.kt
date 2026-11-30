@@ -1053,3 +1053,4 @@ private fun formatLotteryTimestamp(timestamp: Timestamp?): String {
     return timestamp.toDate().toInstant()
         .atZone(ZoneId.systemDefault())
         .format(formatter)
+}
