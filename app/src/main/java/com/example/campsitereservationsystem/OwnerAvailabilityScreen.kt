@@ -49,6 +49,7 @@ fun OwnerAvailabilityScreen(
     repository: AvailabilityRepository,
     isUpdate: Boolean = false,
     groupId: String? = null,
+    multiCampsiteIds: List<String> = emptyList(),
     onConfirmed: () -> Unit,
     onCancel: () -> Unit
 ) {
@@ -109,18 +110,14 @@ fun OwnerAvailabilityScreen(
                     "The dates could not be saved. Check your connection and try again."
             }
         }
-        if (groupId != null) {
-            repository.saveAvailableDates(
-                groupId,
-                schedule.availableDates,
-                saveOperation
-            )
+        if (multiCampsiteIds.isNotEmpty()) {
+            // Every campsite in the multi lottery gets its own schedule.
+            // The group document is still written so anything reading it keeps working.
+            val ids = multiCampsiteIds.toMutableSet()
+            groupId?.let { ids.add(it) }
+            repository.saveAvailableDatesToAll(ids, schedule.availableDates, saveOperation)
         } else {
-            repository.saveAvailableDates(
-                campsite.id,
-                schedule.availableDates,
-                saveOperation
-            )
+            repository.saveAvailableDates(campsite.id, schedule.availableDates, saveOperation)
         }
     }
 

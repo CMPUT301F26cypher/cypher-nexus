@@ -165,6 +165,8 @@ internal class LotteryBookingRepository(
                     continue
                 }
 
+            println("Assigned key: '$assignedCampsiteID' -> campsite.id='${campsite.id}'")
+
             println("SUCCESS: Found assigned campsite ${campsite.name}")
 
                 val lottery = WonLotteryOpportunity(
@@ -244,18 +246,14 @@ internal class LotteryBookingRepository(
             }
 
             if (lottery.isMultiLottery) {
-
                 val assignments = currentLottery.get("winnerAssignments") as? Map<*, *>
+                val entrants = assignments?.get(campsite.id) as? List<*> ?: emptyList<Any>()
 
-                val assignedCampsites = assignments?.get(user.id) as? List<*>
-                    ?: emptyList<Any>()
-
-                if (campsite.id !in assignedCampsites.filterIsInstance<String>()) {
+                if (user.id !in entrants.filterIsInstance<String>()) {
                     throw LotteryBookingProblem(
                         "This campsite was not assigned to you in this Multi Lottery."
                     )
                 }
-
             } else {
 
                 if (campsite.id != currentLottery.campsiteID()) {

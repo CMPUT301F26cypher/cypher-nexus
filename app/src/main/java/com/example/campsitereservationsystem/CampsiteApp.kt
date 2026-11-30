@@ -565,6 +565,7 @@ fun CampsiteApp() {
                     campsite = campsite,
                     repository = availabilityRepository,
                     groupId = groupId,
+                    multiCampsiteIds = selectedMultiCampsites.map { it.id },
                     onConfirmed = {
                         creatingMultiLottery = true
 
