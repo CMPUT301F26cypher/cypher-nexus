@@ -296,7 +296,6 @@ internal class LotteryBookingRepository(
                 "bookedDates" to (availability.bookedDates + nights).sorted()
             ))
             transaction.set(reservationRef, reservation)
-            reservation
 
             // Reservation Confirmation Notification
             val notification = Notification(
