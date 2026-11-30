@@ -82,13 +82,23 @@ private const val OWNER_AVAILABILITY = "owner_availability"
 private const val OWNER_UPDATE_LOTTERY = "owner_update_lottery"
 private const val OWNER_REGISTER_LOTTERY = "owner_register_lottery"
 
+private const val OWNER_PICK_MULTI = "owner_pick_multi"
+private const val OWNER_MULTI_OPTIONS = "owner_multi_options"
+
+private const val OWNER_MY_OFFERS = "owner_my_offers"
+
+private const val OWNER_OTHERS_OFFERS = "owner_others_offers"
+
+//**********Multi Owner Lotteries buttons **********
+private const val OWNER_MULTI_LOTTERIES = "owner_multi_lotteries"
+
 private const val OWNER_PARTICIPANTS_LOTTERY = "owner_participants_lottery"
 
 private const val OWNER_RESERVATIONS = "owner_reservations"
 
 private const val OWNER_NOTIFICATIONS = "owner_notifications"
 
-//********************OWNER HOME SCREEN********************
+//********************ADMIN HOME SCREEN********************
 
 private const val ADMIN_IMAGES = "admin_images"
 
@@ -367,6 +377,7 @@ fun CampsiteApp() {
             OwnerHomeScreen(
                 onMyCampsites = { navController.openPage(page, OWNER_CAMPSITES_ROUTE) },
                 onMyLotteries = { navController.openPage(page, OWNER_LOTTERIES) },
+                onMultiLotteries = {navController.openPage(page, OWNER_MULTI_OPTIONS)},
                 onOwnerReservations = { navController.openPage(page, OWNER_RESERVATIONS) },
                 onOwnerNotifications = { navController.openPage(page, OWNER_NOTIFICATIONS) },
                 onInbox = {navController.openPage(page, INBOX)},
@@ -442,6 +453,34 @@ fun CampsiteApp() {
             )
         }
 
+        //Multi Owner Lotteries
+        composable(OWNER_MULTI_OPTIONS) { page ->
+            OwnerMultiOptions(
+                onMultiLotteries = { navController.openPage(page, OWNER_MULTI_LOTTERIES) },
+                onMyOffers = { navController.openPage(page, OWNER_MY_OFFERS) } ,
+                onOthersOffers = { navController.openPage(page, OWNER_OTHERS_OFFERS) } ,
+                onBack = { navController.openPage(page, OWNER_SCREEN) }
+            )
+        }
+
+        composable (OWNER_MULTI_LOTTERIES){page ->
+            OwnerMultiLotteries(
+                onBack = { navController.openPage(page, OWNER_MULTI_OPTIONS) }
+            )
+        }
+
+        composable (OWNER_MY_OFFERS){page ->
+            OwnerMyOffers(
+                onBack = { navController.openPage(page, OWNER_MULTI_OPTIONS) }
+            )
+        }
+
+        composable (OWNER_OTHERS_OFFERS){page ->
+            OwnerOthersOffers(
+                onBack = { navController.openPage(page, OWNER_MULTI_OPTIONS) }
+            )
+        }
+
         //SCREEN THAT LISTS CAMPSITES FOR OWNER TO SELECT A LOTTERY
         composable(OWNER_PICK_LOTTERY) { page ->
             OwnerLotteryPickACampsiteScreen(
@@ -457,8 +496,36 @@ fun CampsiteApp() {
                     // Open the Lottery Details screen.
                     navController.openPage(page, OWNER_AVAILABILITY)
                 },
+                onSelectMulti = {campsite ->
+                    // Remember which campsite the owner selected.
+                    selectedCampsite = campsite
+
+                    // Open the Lottery Details screen.
+                    navController.openPage(page, OWNER_PICK_MULTI)
+                },
                 onBack = {
                     navController.openPage(page, OWNER_LOTTERIES)
+                }
+            )
+        }
+
+        composable(OWNER_PICK_MULTI){page ->
+            OwnerPickMultiLottery(
+                user = signedInCamper,
+                campsiteRepository = campsiteRepository,
+                lotteryRepository = LotteryRepository(),
+                userRepository = userRepository,
+                onConfirm = { selectedIds ->
+
+                    // Pass selected IDs to the next screen
+                    navController.currentBackStackEntry
+                        ?.savedStateHandle
+                        ?.set("selectedCampsiteIds", selectedIds)
+
+                    navController.navigate("nextScreen")
+                },
+                onBack = {
+                    navController.openPage(page, OWNER_PICK_LOTTERY)
                 }
             )
         }

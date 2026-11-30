@@ -45,6 +45,7 @@ fun OwnerLotteryPickACampsiteScreen(
     campsitesWithoutLotteries: MutableList<Campsite>,
     lotteryRepository: LotteryRepository,
     onSelect: (Campsite) -> Unit,
+    onSelectMulti: (Campsite) -> Unit,
     onBack: () -> Unit
 ) {
     var availableCampsites by remember {
@@ -115,7 +116,8 @@ fun OwnerLotteryPickACampsiteScreen(
                     PickACampsiteCards(
                         name = campsite.name,
                         location = campsite.location,
-                        onSelect = { onSelect(campsite) }
+                        onSelect = { onSelect(campsite) },
+                        onSelectMulti = {onSelectMulti(campsite)}
                     )
                 }
             }
@@ -144,7 +146,8 @@ fun OwnerLotteryPickACampsiteScreen(
 fun PickACampsiteCards(
     name: String,
     location: String,
-    onSelect: () -> Unit
+    onSelect: () -> Unit,
+    onSelectMulti: () -> Unit
 ){
     Card(
         modifier = Modifier
@@ -187,6 +190,7 @@ fun PickACampsiteCards(
             verticalArrangement = Arrangement.spacedBy(3.dp)
         ){
             PickACampsiteButtons("Select", onClick = onSelect)
+            PickACampsiteButtons("Initiate Multi Owner Lottery", onClick = onSelectMulti)
         }
     }
 }
