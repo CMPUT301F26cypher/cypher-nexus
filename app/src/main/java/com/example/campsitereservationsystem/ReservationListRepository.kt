@@ -109,7 +109,7 @@ private suspend fun saveNotification(senderId: String, receiverId: String, messa
 private suspend fun myCampsites(owner: User): List<Campsite> {
     return campsiteRepository.getAll().filter { campsite ->
         campsite.ownerId.isNotBlank() &&
-                (campsite.ownerId == owner.id || campsite.ownerId == owner.deviceId)
+                (campsite.ownerId == owner.id ) // || campsite.ownerId == owner.deviceId
     }
 }
 

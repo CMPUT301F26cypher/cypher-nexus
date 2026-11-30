@@ -74,7 +74,11 @@ fun OwnerAddLotteryScreen(
     repository: LotteryDetailsRepository,
     existingLottery: Lottery? = null,
     onSaved: () -> Unit,
-    onCancel: () -> Unit
+    onCancel: () -> Unit,
+    multiLotteryRepository: MultiCampsiteLotteryRepository? = null,
+    multiGroupId: String? = null,
+    multiGroupName: String = "",
+    multiCampsites: List<Campsite> = emptyList()
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
@@ -132,82 +136,6 @@ fun OwnerAddLotteryScreen(
     var errorMessage by remember { mutableStateOf("") }
     var saving by remember { mutableStateOf(false) }
 
-    /*
-    // Checking the form, then saving it.
-    fun saveLottery() {
-
-        //makes a LotteryDetails object so its "problems" can be checked
-        val details = LotteryDetails(registration = registration, booking = booking)
-        val problem = details.problem(LocalDateTime.now(), isUpdate)
-        if (problem.isNotEmpty()) {
-            errorMessage = problem
-            return
-        }
-
-        val newLottery = Lottery(
-            status = "CLOSED",
-            numWinners = numWinners.toIntOrNull() ?: 0,
-            capacity = capacity.toIntOrNull() ?: 0,
-            registrationStartTimestamp = registration.startTimestamp(),
-            registrationEndTimestamp = registration.endTimestamp(),
-            bookingStartTimestamp = booking.startTimestamp(),
-            bookingEndTimestamp = booking.endTimestamp(),
-            campsite = campsite,
-            campsiteID = campsite.id,
-            waitingList = mutableStateListOf<User>(),
-            winners = mutableStateListOf<User>()
-        )
-
-
-        val registrationStart = newLottery.registrationStartTimestamp
-        val registrationEnd = newLottery.registrationEndTimestamp
-
-        if (registrationStart != null && registrationEnd != null) {
-
-
-            if (existingLottery != null) {
-
-                // Update the existing lottery.
-                lotteryRepository.otherUpdateLottery(
-                    existingLottery.copy(
-                        numWinners = newLottery.numWinners,
-                        capacity = newLottery.capacity,
-                        registrationStartTimestamp = newLottery.registrationStartTimestamp,
-                        registrationEndTimestamp = newLottery.registrationEndTimestamp,
-                        bookingStartTimestamp = newLottery.bookingStartTimestamp,
-                        bookingEndTimestamp = newLottery.bookingEndTimestamp
-                    )
-                ) {
-                    onSaved()
-                }
-
-            } else {
-
-                // Register a completely new lottery.
-                lotteryRepository.addLottery(newLottery) {
-                    // Schedule workers as you already do.
-                    onSaved()
-                }
-            } {
-
-                // Schedule worker to OPEN the lottery
-                lotteryRepository.scheduleLotteryStartWorker(
-                    context = context,
-                    campsiteID = newLottery.campsiteID,
-                    startTime = registrationStart.toDate().time
-                )
-
-                // Schedule worker to draw the lottery
-                lotteryRepository.scheduleLotteryWorker(
-                    context = context,
-                    campsiteID = newLottery.campsiteID,
-                    endTime = registrationEnd.toDate().time
-                )
-            }
-        }
-        onSaved()
-    }
-    */
     fun saveLottery() {
 
         //makes a LotteryDetails object so its "problems" can be checked
@@ -232,6 +160,64 @@ fun OwnerAddLotteryScreen(
         }
 
         saving = true
+
+        // MULTI LOTTERY CREATION
+        if (multiGroupId != null) {
+
+            val multiRepo = multiLotteryRepository
+
+            if (multiRepo == null || multiCampsites.isEmpty()) {
+                saving = false
+                errorMessage = "Could not find the participating campsites."
+                return
+            }
+
+            val multiLottery = MultiCampsiteLottery(
+
+                groupId = multiGroupId,
+
+                groupName = multiGroupName,
+
+                campsiteIds = multiCampsites.map { it.id },
+
+                campsiteNames = multiCampsites.map { it.name },
+
+                ownerIds = multiCampsites.map { it.ownerId },
+
+                numWinners = numWinners.toIntOrNull() ?: 0,
+
+                capacity = capacity.toIntOrNull() ?: 0,
+
+                registrationStartTimestamp = registrationStart,
+
+                registrationEndTimestamp = registrationEnd,
+
+                bookingStartTimestamp = booking.startTimestamp(),
+
+                bookingEndTimestamp = booking.endTimestamp(),
+
+                campsite = campsite,
+
+                campsiteID = campsite.id,
+
+                status = "CLOSED"
+            )
+
+            coroutineScope.launch {
+
+                val success = multiRepo.createMultiLottery(multiLottery, context)
+
+                saving = false
+
+                if (success) {
+                    onSaved()
+                } else {
+                    errorMessage = "Could not create the multi-owner lottery."
+                }
+            }
+
+            return
+        }
 
         if (existingLottery != null) {
 
