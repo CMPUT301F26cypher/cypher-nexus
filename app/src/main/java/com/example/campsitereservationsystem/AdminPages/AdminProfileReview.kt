@@ -132,7 +132,7 @@ private fun AdminProfileRow(
 
             if (canRemove) {
                 OutlinedButton(onClick = onRemove) {
-                    Text("Remove Profile")
+                    Text("Remove and Ban Profile")
                 }
             }
         }

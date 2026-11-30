@@ -2,6 +2,23 @@ package com.example.campsitereservationsystem
 
 import java.io.OutputStream
 
+/**
+ * Creates CSV file containing reservation details.
+ * Users are able to download details from both
+ * canceled and active reservations. Information
+ * added to CSV include, reservation id, campsite name,
+ * location, entrant name, check-in/out dates, and status
+ *
+ * Reference:
+ * Baeldung, "Read and Write CSV Files With Kotlin"
+ * https://www.baeldung.com/kotlin/csv-files
+ *
+ * -Used as a reference for understanding how to write CSV files in Kotlin
+ *
+ * @receiver OutputStream used to write the CSV data
+ * @param info - Reservation information
+ */
+
 fun OutputStream.createCSV(info: ReservationInfo) {
     val writer = bufferedWriter()
     val reservation = info.reservation
@@ -27,7 +44,7 @@ fun OutputStream.createCSV(info: ReservationInfo) {
 
 }
 
-// Handles commas and quotes that may be inputted within CSV fields
+// Handles commas and quotes when converting to CSV fields
 private fun csvField(value: String): String {
     return "\"" + value.replace("\"", "\"\"") + "\""
 }

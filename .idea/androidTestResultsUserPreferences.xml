@@ -43,13 +43,13 @@
             </AndroidTestResultsTableState>
           </value>
         </entry>
-        <entry key="28629151">
+        <entry key="293589407">
           <value>
             <AndroidTestResultsTableState>
               <option name="preferredColumnWidths">
                 <map>
                   <entry key="Duration" value="90" />
-                  <entry key="Medium_Phone" value="120" />
+                  <entry key="Pixel_10a" value="120" />
                   <entry key="Tests" value="360" />
                 </map>
               </option>
