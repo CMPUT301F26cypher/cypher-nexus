@@ -1142,9 +1142,10 @@ private fun ImageTestRoute(onBack: () -> Unit) {
     DisposableEffect(notifications) {
         onDispose { notifications.stopNotifications() }
     }
+    /*
     ImageUploadTestScreen(
         onBack = onBack,
         notificationController = notifications,
         user = demoCamper
-    )
+    ) */
 }
