@@ -138,6 +138,10 @@ class QRCodeUITest {
         val reservationRepository =
             mockk<ReservationRepository>()
 
+        every {
+            reservationRepository.scheduleFor(any())
+        } returns AvailabilitySchedule()
+
         val reviewRepository =
             mockk<ReviewRepository>(relaxed = true)
 
