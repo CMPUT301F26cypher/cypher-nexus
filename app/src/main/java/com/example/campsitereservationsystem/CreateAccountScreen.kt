@@ -163,5 +163,10 @@ fun CreateAccountScreen(
         ) {
             Text("Create Account")
         }
+
+        error?.let {
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(it, color = MaterialTheme.colorScheme.error)
+        }
     }
 }

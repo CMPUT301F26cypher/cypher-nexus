@@ -28,7 +28,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.campsitereservationsystem.Action
 import com.example.campsitereservationsystem.Lottery
+import com.example.campsitereservationsystem.Permissions
 import com.example.campsitereservationsystem.LotteryRepository
 import com.example.campsitereservationsystem.OwnerCampsitesPath.Campsite
 import com.example.campsitereservationsystem.User
@@ -87,6 +89,10 @@ fun EntrantCampsiteDetailsScreen(
 ) {
 
     BackHandler(onBack = onBack)
+
+    // Admins can look at a campsite but cannot join its lottery or write a review
+    val canJoin = Permissions().isAllowed(user.roles, Action.JOIN_WAITLIST)
+    val canReview = Permissions().isAllowed(user.roles, Action.RATE_CAMPSITE)
 
     val context = LocalContext.current
 
@@ -265,8 +271,8 @@ fun EntrantCampsiteDetailsScreen(
 
     // We get the reviews using the campsite ID
     LaunchedEffect(campsite.id) {
-    imageRepo.getCampsiteImage(campsite.id) { bytes ->
-        imageBytes = bytes
+        imageRepo.getCampsiteImage(campsite.id) { bytes ->
+            imageBytes = bytes
     }
 
         try {
@@ -353,7 +359,7 @@ fun EntrantCampsiteDetailsScreen(
                     Spacer(modifier = Modifier.height(8.dp))
 
                     val bytes = imageBytes
-                    if (bytes != null) {
+                    if(bytes != null){
                         AsyncImage(
                             model = bytes,
                             contentDescription = "Campsite Image",
@@ -449,7 +455,15 @@ fun EntrantCampsiteDetailsScreen(
             }
 
             // The entrant can only press this button if the lottery is active
-            Button(
+            if (!canJoin) {
+                Text(
+                    text = "Admins cannot join lotteries! Please switch your role view.",
+                    color = Color.Gray,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+            if (canJoin) Button(
                 onClick = {
                     lottery?.let { currentLottery ->
                         scope.launch {
@@ -814,19 +828,21 @@ fun EntrantCampsiteDetailsScreen(
             Spacer(modifier = Modifier.height(12.dp))
 
             // This button takes the entrant to the screen
-            // where they can write a review
-            Button(
-                onClick = onWriteReview,
-                modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = green,
-                    contentColor = Color.Black
-                )
-            ) {
-                Text("Write a Review")
-            }
+            // where they can write a review (hidden for admins)
+            if (canReview) {
+                Button(
+                    onClick = onWriteReview,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = green,
+                        contentColor = Color.Black
+                    )
+                ) {
+                    Text("Write a Review")
+                }
 
-            Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(16.dp))
+            }
         }
 
         // We keep the Back button at the bottom
@@ -855,6 +871,8 @@ suspend fun joinLottery(
     context: Context
 ) {
     if (!isLotteryActive) return
+
+    if (!Permissions().isAllowed(newEntrant.roles, Action.JOIN_WAITLIST)) return
 
     val db = Firebase.firestore
 
@@ -1053,3 +1071,4 @@ private fun formatLotteryTimestamp(timestamp: Timestamp?): String {
     return timestamp.toDate().toInstant()
         .atZone(ZoneId.systemDefault())
         .format(formatter)
+}
