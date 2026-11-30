@@ -6,17 +6,23 @@ import com.google.firebase.firestore.firestore
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.DocumentChange
 
-/* API's/LIBRARIES NEEDED FOR Notification repository
-    Firebase Firestore
-    ListenerRegistration - allows stop listening to firebase
-                           (Needed if we need to switch account on same device)
-    DocumentChange - see which notifications were recently added
-
-    class NotificationRepository:
-        Stores new notifications, gathers received and sent notifications
-        Detects new notifications and updates lists
-        Notifies controller when a new notification is sent
+/**
+ *  Responsible for overall notification handling. Retrieves, saves, and listens for
+ *  notifications in Firestore
+ *
+ *  Manages sent and received notifications in Firestore
+ *  Notifications are stored in the notifications' collection.
+ *  Snapshot listener check for incoming notifications and updates received
+ *  notifications list.
+ *
+ *  @param userID - id of the current user
+ *  @param onNewNotification - callback used when a receiving a new notification
+ *  @property notifications - list of notifications received by current user
+ *  @property sentNotifications - list of notifications sent by current user
+ *  @constructor Creates a notification repository and start listening for
+ *  incoming notifications
  */
+
 class NotificationRepository(
     private val userID: String,
     private val onNewNotification: (Notification) -> Unit){
@@ -24,8 +30,6 @@ class NotificationRepository(
     private val db = Firebase.firestore
     private val notificationsRef = db.collection("notifications")
 
-    //_sentNotifications - list of sentNotifications from current user
-    //_notifications - list of notifications current user received
     private val _notifications = mutableStateListOf<Notification>()
     private val _sentNotifications = mutableStateListOf<Notification>()
 
@@ -71,6 +75,12 @@ class NotificationRepository(
     val sentNotifications: List<Notification>
         get() = _sentNotifications
 
+    /**
+     * Saves a new notification to Firestore. Unique notification ID is created
+     * using Firestore document ID before notification is stored
+     *
+     * @param notification - notification being store in Firestore
+     */
     fun addNotification(notification: Notification){
         //Generate random ID for notifID with firestore document()
         val doc = notificationsRef.document()
@@ -79,6 +89,11 @@ class NotificationRepository(
         doc.set(newNotification)
     }
 
+    /**
+     * Retrieves all notifications stored in Firestore
+     *
+     * @param onSuccess - callback receiving list of notifications
+     */
     fun getAllNotifications(onSuccess: (List<Notification>) -> Unit){
         notificationsRef
             .get()
@@ -89,6 +104,11 @@ class NotificationRepository(
                 onSuccess(notifications)
             }
     }
+
+    /**
+     * Retrieves notifications sent by current user. Updates sentNotifications
+     * list with notifications whose senderID matches current user's ID
+     */
     fun getSentNotifications(){
         //Collects all sent notifications
         notificationsRef
@@ -107,6 +127,11 @@ class NotificationRepository(
             }
     }
 
+    /**
+     * Stops listening for incoming notifications and clears the
+     * local list of sent and received notifications
+     *
+     */
     fun stopListening() {
         //Stop receiving Firestore updates
         listener.remove()
