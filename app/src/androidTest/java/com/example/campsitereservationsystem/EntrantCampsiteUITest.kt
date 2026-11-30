@@ -171,14 +171,19 @@ class EntrantCampsiteUITest {
     fun testEntrantCampsiteDetails() {
 
         val user = mockk<User>(relaxed = true)
+        val multiCampsiteLotteryRepository =
+            mockk<MultiCampsiteLotteryRepository>(relaxed = true)
 
         composeTestRule.setContent {
             EntrantCampsiteDetailsScreen(
                 user = user,
                 campsite = campsite,
                 reviewRepository = reviewRepository,
+                MultiCampsiteLotteryRepository = multiCampsiteLotteryRepository,
+                availabilitySchedule = mockk(relaxed = true),
                 onJoinWaitingList = {},
                 onWriteReview = {},
+                onViewMap = {},
                 onBack = {}
             )
         }
