@@ -448,6 +448,7 @@ fun EntrantCampsiteDetailsScreen(
             lottery?.let { currentLottery ->
                 LotteryInformation(
                     lottery = currentLottery,
+                    campsite = campsite,
                     schedule = availabilitySchedule
                 )
 
@@ -1001,6 +1002,7 @@ fun ViewMap(){
 @Composable
 private fun LotteryInformation(
     lottery: Lottery,
+    campsite: Campsite,
     schedule: AvailabilitySchedule?
 ) {
     Column(
@@ -1034,6 +1036,7 @@ private fun LotteryInformation(
             fontWeight = FontWeight.Bold
         )
 
+
         if (schedule == null) {
             Text("Stay dates are unavailable.")
         } else {
@@ -1057,6 +1060,14 @@ private fun LotteryInformation(
                 }
             )
         }
+
+        //Put the price per night here
+        //need to add it as a field in the register campsite stuff
+
+        Text(
+            text = "Price per night: $" + campsite.price,
+            fontWeight = FontWeight.Bold
+        )
     }
 }
 

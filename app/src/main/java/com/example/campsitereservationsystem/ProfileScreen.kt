@@ -68,6 +68,9 @@ fun ProfileScreen(
     val phoneError = phone.isBlank()
     val canSave = !nameError && !emailError && !phoneError
 
+    // Notification Enabled/Disabled
+    var notifEnabled by remember { mutableStateOf(user.notificationsEnabled) }
+
     // Photo state vars
     var imageBytes by remember { mutableStateOf<ByteArray?>(null) }
     var imageChanged by remember { mutableStateOf(false) }
@@ -209,6 +212,25 @@ fun ProfileScreen(
             modifier = Modifier.fillMaxWidth()
         )
 
+        if (!adminView){
+            Spacer(Modifier.height(16.dp))
+
+            Button(
+                onClick = {
+                    notifEnabled = !notifEnabled
+                },
+                modifier = Modifier.fillMaxWidth()
+            ){
+                Text(
+                    if (notifEnabled) {
+                        "Disable Notifications"
+                    } else {
+                        "Enable Notifications"
+                    }
+                )
+            }
+        }
+
         // Admin only can see this section US 03.11.01
         if (isAdmin) {
             Spacer(Modifier.height(16.dp))
@@ -241,7 +263,13 @@ fun ProfileScreen(
                     } else {
                         user.roles
                     }
-                    onSave(user.copy(name = name, email = email, phone = phone, roles = newRoles))
+                    onSave(user.copy(
+                        name = name,
+                        email = email,
+                        phone = phone,
+                        roles = newRoles,
+                        notificationsEnabled = notifEnabled
+                    ))
                     onBack()
                 },
                 enabled = canSave,
