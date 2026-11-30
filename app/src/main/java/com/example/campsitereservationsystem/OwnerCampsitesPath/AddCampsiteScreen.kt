@@ -168,7 +168,10 @@ fun AddCampsiteScreen(
             // Image selection
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(
+                    12.dp,
+                    Alignment.CenterHorizontally
+                )
             ) {
 
                 // Apply green styling to the existing image picker

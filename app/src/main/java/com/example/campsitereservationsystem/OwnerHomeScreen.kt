@@ -26,6 +26,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import com.example.campsitereservationsystem.reusableButtons.InboxButton
 import com.example.campsitereservationsystem.reusableButtons.SignOutButton
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.width
+import androidx.activity.compose.BackHandler
 
 /*
 
@@ -34,22 +39,30 @@ import com.example.campsitereservationsystem.reusableButtons.SignOutButton
 fun OwnerHomeScreen(
     onMyCampsites: () -> Unit,
     onMyLotteries: () -> Unit,
+    onMultiLotteries: () -> Unit,
     onOwnerReservations: () -> Unit,
     onOwnerNotifications: () -> Unit,
     onInbox: () -> Unit,
-    onSignOut: () -> Unit
+    onSignOut: () -> Unit,
+    onReturnToAdmin: (() -> Unit)? = null
 ) {
+    BackHandler(enabled = onReturnToAdmin != null) {
+        onReturnToAdmin?.invoke()
+    }
     //OWNER SCREEN VARIABLE
     var showCampsites by remember { mutableStateOf(false) }
     var showLotteries by remember { mutableStateOf(false) }
     var showReservations by remember { mutableStateOf(false) }
     var showNotifications by remember { mutableStateOf(false) }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    Box(modifier = Modifier.fillMaxSize().safeDrawingPadding()) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(bottom = 80.dp)
+                .verticalScroll(rememberScrollState())
         ) {
             //MY CAMPSITES
             OwnerHomeScreenButtons("My Campsites") {
@@ -64,6 +77,13 @@ fun OwnerHomeScreen(
 
             Spacer(modifier = Modifier.height(25.dp))
 
+            //MY LOTTERIES
+            OwnerHomeScreenButtons("Multi Owner Lotteries") {
+                onMultiLotteries()
+            }
+
+            Spacer(modifier = Modifier.height(25.dp))
+
             //RESERVATIONS
             OwnerHomeScreenButtons("Reservations") {
                 onOwnerReservations()
@@ -74,6 +94,22 @@ fun OwnerHomeScreen(
             //NOTIFICATIONS
             OwnerHomeScreenButtons("Notifications") {
                 onOwnerNotifications()
+            }
+            //BACK
+            onReturnToAdmin?.let { returnToAdmin ->
+                Spacer(modifier = Modifier.height(16.dp))
+
+                Button(
+                    onClick = returnToAdmin,
+                    modifier = Modifier.width(300.dp),
+                    shape = RoundedCornerShape(5.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFFD9D9D9),
+                        contentColor = Color.Black
+                    )
+                ) {
+                    Text("Return to Admin View")
+                }
             }
         }
         SignOutButton(

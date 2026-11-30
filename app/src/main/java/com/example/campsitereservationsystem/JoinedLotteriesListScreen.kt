@@ -54,6 +54,20 @@ fun JoinedLotteriesListScreen(
         mutableStateOf<List<Lottery>>(emptyList())
     }
 
+    // Store the Multi Lotteries joined by the entrant.
+    var joinedMultiLotteries by remember(user?.id) {
+        mutableStateOf<List<MultiCampsiteLottery>>(emptyList())
+    }
+
+    // Track which Multi Lottery the entrant wants to leave.
+    var multiLotteryToLeave by remember {
+        mutableStateOf<MultiCampsiteLottery?>(null)
+    }
+
+    val multiLotteryRepository = remember {
+        MultiCampsiteLotteryRepository()
+    }
+
     var isLoading by remember(user?.id) {
         mutableStateOf(true)
     }
@@ -82,7 +96,9 @@ fun JoinedLotteriesListScreen(
 
         isLoading = true
         errorMessage = ""
+
         joinedLotteries = emptyList()
+        joinedMultiLotteries = emptyList()
 
         try {
 
@@ -93,8 +109,13 @@ fun JoinedLotteriesListScreen(
 
             } else {
 
+                // Retrieve regular lotteries.
                 joinedLotteries =
                     lotteryRepository.getJoinedLotteries(user.id)
+
+                // Retrieve Multi Lotteries.
+                joinedMultiLotteries =
+                    multiLotteryRepository.getJoinedMultiLotteries(user.id)
             }
 
         } catch (cancelled: CancellationException) {
@@ -181,7 +202,8 @@ fun JoinedLotteriesListScreen(
                 }
 
                 // We let the entrant know if they have not joined any lotteries
-                joinedLotteries.isEmpty() -> {
+                joinedLotteries.isEmpty() &&
+                        joinedMultiLotteries.isEmpty() -> {
 
                     Text(
                         text = "You have not joined any lotteries yet.",
@@ -201,7 +223,7 @@ fun JoinedLotteriesListScreen(
                         item {
 
                             Text(
-                                text = "${joinedLotteries.size} joined lotteries",
+                                text = "${joinedLotteries.size + joinedMultiLotteries.size} joined lotteries",
                                 fontSize = 16.sp,
                                 fontWeight = FontWeight.Medium
                             )
@@ -217,12 +239,37 @@ fun JoinedLotteriesListScreen(
                                 }
                             )
                         }
+                        // Display all Multi Lotteries joined by the entrant.
+                        if (joinedMultiLotteries.isNotEmpty()) {
+
+                            item {
+
+                                Spacer(modifier = Modifier.height(8.dp))
+
+                                Text(
+                                    text = "Multi Campsite Lotteries",
+                                    fontSize = 20.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+
+                            items(joinedMultiLotteries) { multiLottery ->
+
+                                JoinedMultiLotteryCard(
+                                    lottery = multiLottery,
+                                    userID = user?.id.orEmpty(),
+                                    onViewCampsite = onViewCampsite,
+                                    onLeaveClick = { selectedLottery ->
+                                        multiLotteryToLeave = selectedLottery
+                                    }
+                                )
+                            }
+                        }
                     }
                 }
             }
         }
 
-        // Display the leave confirmation dialog
         // Display the leave confirmation dialog
         lotteryToLeave?.let { lottery ->
 
@@ -278,6 +325,97 @@ fun JoinedLotteriesListScreen(
                                 )
                             }
                         }
+                    }
+                }
+            )
+        }
+
+        multiLotteryToLeave?.let { lottery ->
+
+            AlertDialog(
+
+                onDismissRequest = {
+                    multiLotteryToLeave = null
+                    leaveErrorMessage = ""
+                },
+
+                title = {
+                    Text("Leave Multi Lottery?")
+                },
+
+                text = {
+                    Column {
+
+                        Text(
+                            "Are you sure you want to leave " +
+                                    "${lottery.groupName}?"
+                        )
+
+                        if (leaveErrorMessage.isNotEmpty()) {
+
+                            Spacer(modifier = Modifier.height(8.dp))
+
+                            Text(
+                                text = leaveErrorMessage,
+                                color = Color(0xFFB3261E)
+                            )
+                        }
+                    }
+                },
+
+                confirmButton = {
+
+                    TextButton(
+                        onClick = {
+
+                            if (user != null) {
+
+                                coroutineScope.launch {
+
+                                    val success =
+                                        multiLotteryRepository.leaveMultiWaitingList(
+                                            lotteryId = lottery.id,
+                                            entrantId = user.id
+                                        )
+
+                                    if (success) {
+
+                                        joinedMultiLotteries =
+                                            joinedMultiLotteries.filterNot {
+                                                it.id == lottery.id
+                                            }
+
+                                        multiLotteryToLeave = null
+                                        leaveErrorMessage = ""
+
+                                    } else {
+
+                                        leaveErrorMessage =
+                                            "Unable to leave this Multi Lottery. " +
+                                                    "Registration may have ended or " +
+                                                    "you may no longer be registered."
+                                    }
+                                }
+                            }
+                        },
+
+                        colors = ButtonDefaults.textButtonColors(
+                            contentColor = Color(0xFFB3261E)
+                        )
+                    ) {
+                        Text("Leave")
+                    }
+                },
+
+                dismissButton = {
+
+                    TextButton(
+                        onClick = {
+                            multiLotteryToLeave = null
+                            leaveErrorMessage = ""
+                        }
+                    ) {
+                        Text("Cancel")
                     }
                 }
             )
@@ -485,3 +623,137 @@ fun LeaveLottery(
     )
 }
 
+@Composable
+private fun JoinedMultiLotteryCard(
+    lottery: MultiCampsiteLottery,
+    userID: String,
+    onViewCampsite: (String) -> Unit,
+    onLeaveClick: (MultiCampsiteLottery) -> Unit
+) {
+
+    val isWinner = lottery.winners.any {
+        it.id == userID
+    }
+
+    val entrantStatus = when {
+
+        lottery.status == "COMPLETED" && isWinner ->
+            "Selected as a winner"
+
+        lottery.status == "COMPLETED" ->
+            "Not selected"
+
+        lottery.status == "DRAWING" ->
+            "Lottery in progress"
+
+        lottery.status == "FULL" ->
+            "Waiting list is full"
+
+        else ->
+            "Joined Multi Lottery Waiting List"
+    }
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = Color(0xFFE0E0E0),
+            contentColor = Color.Black
+        )
+    ) {
+
+        Column(
+            modifier = Modifier.padding(16.dp)
+        ) {
+
+            Text(
+                text = lottery.groupName.ifBlank {
+                    "Multi Campsite Lottery"
+                },
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Bold
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Text(
+                text = "Participating Campsites:",
+                fontWeight = FontWeight.Bold
+            )
+
+            Spacer(modifier = Modifier.height(4.dp))
+
+            lottery.campsiteNames.forEach { name ->
+
+                Text(
+                    text = "• $name"
+                )
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Text(
+                text = "Lottery Status: ${lottery.status}"
+            )
+
+            Spacer(modifier = Modifier.height(4.dp))
+
+            Text(
+                text = "Number of Winners: ${lottery.numWinners}"
+            )
+
+            Spacer(modifier = Modifier.height(4.dp))
+
+            Text(
+                text = "Entrants: ${lottery.waitingList.size}"
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Text(
+                text = entrantStatus,
+                color = Color(0xFF587437),
+                fontWeight = FontWeight.Bold
+            )
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Center
+            ) {
+
+                // Open the details screen for the first participating campsite.
+                Button(
+                    onClick = {
+                        lottery.campsiteIds.firstOrNull()?.let {
+                            onViewCampsite(it)
+                        }
+                    },
+                    enabled = lottery.campsiteIds.isNotEmpty(),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = JoinedLotteryGreen,
+                        contentColor = Color.Black
+                    )
+                ) {
+                    Text("View Campsite")
+                }
+
+                Spacer(modifier = Modifier.width(12.dp))
+
+                Button(
+                    onClick = {
+                        onLeaveClick(lottery)
+                    },
+                    enabled = lottery.status == "OPEN" ||
+                            lottery.status == "FULL",
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = JoinedLotteryGreen,
+                        contentColor = Color.Black
+                    )
+                ) {
+                    Text("Leave Lottery")
+                }
+            }
+        }
+    }
+}
