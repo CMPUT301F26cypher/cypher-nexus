@@ -1,3 +1,5 @@
+
+/*
 package com.example.campsitereservationsystem
 
 import android.content.Context
@@ -123,3 +125,4 @@ private fun String.commaSeparatedItems(): List<String> {
     // Trimming list entries and dropping blanks caused by extra commas.
     return split(",").map { it.trim() }.filter { it.isNotEmpty() }
 }
+*/

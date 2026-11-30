@@ -63,10 +63,10 @@ dependencies {
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
+    androidTestImplementation("androidx.test:runner:1.7.0")
     debugImplementation(libs.androidx.compose.ui.tooling)
     //Coil Compose Library, newer versions do not work because compiler is older than new kotlin library
     implementation("io.coil-kt.coil3:coil-compose:3.3.0")
-
 
     implementation("androidx.compose.material:material-icons-extended")
 

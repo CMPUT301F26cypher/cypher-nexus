@@ -40,6 +40,7 @@ class QRCodeUITest {
 
     private val manager = QRCodeManager()
 
+
     private val campsite = Campsite(
         id = "001",
         name = "Spruce Ridge",
@@ -128,6 +129,10 @@ class QRCodeUITest {
     @Test
     fun testScanQRCode() {
 
+        val availabilityRepository = mockk<AvailabilityRepository>(relaxed = true)
+
+        val multiCampsiteLotteryRepository =
+            mockk<MultiCampsiteLotteryRepository>(relaxed = true)
         val repository = mockk<CampsiteRepository>()
 
         val reservationRepository =
@@ -183,6 +188,8 @@ class QRCodeUITest {
                         campsiteRepository = repository,
                         campsiteController = controller,
                         reservationRepository = reservationRepository,
+                        availabilityRepository = availabilityRepository,
+                        multiCampsiteLotteryRepository = multiCampsiteLotteryRepository,
                         ownerId = "owner001",
                         ownerSites = mutableListOf(),
                         recentlyViewedIds = mutableListOf(),
