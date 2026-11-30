@@ -6,7 +6,6 @@ import com.google.firebase.Firebase
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.firestore
-import kotlin.text.get
 
 
 // Gets the device ID of the current device
@@ -34,7 +33,7 @@ class UserRepository(
 ) {
     private val db = Firebase.firestore
     private val usersRef = db.collection("users")
-    private val bannedRef = db.collection("bannedUsers")
+    private val banned = BannedUsersRepository()
 
     private var listener: ListenerRegistration? = null
 
@@ -123,7 +122,7 @@ class UserRepository(
         onError: () -> Unit = {}
     ) {
         val email = user.email.trim().lowercase()
-        isBanned(email, user.deviceId, onError = { onError() }, onResult = { banned ->
+        banned.isBanned(email, user.deviceId, onError = { onError() }, onResult = { banned ->
             if (banned) {
                 onBanned()
                 return@isBanned
@@ -194,54 +193,5 @@ class UserRepository(
     // Saves changes to an existing user
     fun updateUser(user: User) {
         usersRef.document(user.id).set(toMap(user))
-    }
-
-    // New functions for banning people
-    fun banAndDelete(user: User, onSuccess: () -> Unit = {}) {
-        val email = user.email.trim().lowercase()
-        if (email.isNotBlank()) {
-            bannedRef.document("email:$email").set(mapOf("email" to email))
-        }
-        if (user.deviceId.isNotBlank()) {
-            bannedRef.document("deviceId:${user.deviceId}").set(mapOf("deviceId" to user.deviceId))
-        }
-        usersRef.document(user.id).delete()
-            .addOnSuccessListener { onSuccess }
-    }
-
-    private fun isBanned(
-        email: String,
-        deviceId: String,
-        onResult: (Boolean) -> Unit,
-        onError: () -> Unit
-    ) {
-        bannedRef.document("email:$email").get()
-            .addOnSuccessListener { emailDoc ->
-                if (emailDoc.exists() || deviceId.isNotBlank()) {
-                    onResult(emailDoc.exists())
-                    return@addOnSuccessListener
-                }
-                bannedRef.document("deviceId:$deviceId").get()
-                    .addOnSuccessListener { deviceIdDoc ->
-                        onResult(deviceIdDoc.exists())
-                    }
-                    .addOnFailureListener { onError() }
-            }
-            .addOnFailureListener { onError() }
-    }
-
-    // Admins can delete owners and that owner is banned from making a new account
-    fun deleteByOwnerId(ownerId: String) {
-        if (ownerId.isBlank()) return
-        usersRef.document(ownerId).get().addOnSuccessListener { doc ->
-            if (doc.exists()) {
-                banAndDelete(toUser(doc))
-            }
-            else {
-                findByDeviceId(ownerId, onResult = { u ->
-                    if (u != null) banAndDelete(u)
-                })
-            }
-        }
     }
 }

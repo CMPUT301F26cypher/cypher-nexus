@@ -13,6 +13,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.Color
+import com.example.campsitereservationsystem.BannedUsersRepository
+import com.example.campsitereservationsystem.closePage
 
 
 /*
@@ -31,15 +33,24 @@ fun AdminProfileReview(
 ) {
 
     val userRepo = remember { UserRepository() }
+    val bannedUsers = remember { BannedUsersRepository() }
 
     var users by remember { mutableStateOf<List<User>>(emptyList()) }
     var toRemove by remember { mutableStateOf<User?>(null) }
+
+    var banRequest by remember { mutableStateOf<User?>(null) }
 
     // Retrieve all users
     LaunchedEffect(userRepo) {
         userRepo.getAllUsers {
             users = it
         }
+    }
+    // Runs when the admin confirms a delete, which bans and deletes the user profile
+    LaunchedEffect(banRequest) {
+        val target = banRequest ?: return@LaunchedEffect
+        bannedUsers.banAndDelete(target)
+        banRequest = null
     }
 
     Column(
@@ -82,8 +93,7 @@ fun AdminProfileReview(
             text = { Text("Remove ${user.name}'s profile? They will also be banned from creating a new account.") },
             confirmButton = {
                 TextButton(onClick = {
-                    userRepo.banAndDelete(user)
-                    users = users.filter { it.id != user.id }
+                    banRequest = user
                     toRemove = null
                 }) { Text("Remove") }
             },

@@ -45,7 +45,7 @@ fun AdminCampsiteBrowseScreen(
     load: suspend () -> List<Campsite>,
     onViewDetails: (Campsite) -> Unit = {},
     onRemoveCampsite: suspend (Campsite) -> Unit = {},
-    onRemoveOwner: (String) -> Unit = {},
+    onRemoveOwner: suspend (String) -> Unit = {},
     loadReviews: suspend (String) -> List<Review> = { emptyList() },
     onRemoveReview: suspend (Review) -> Unit = {},
     onRemoveRating: suspend (Review) -> Unit = {},
@@ -197,7 +197,7 @@ fun AdminCampsiteBrowseScreen(
                 title = { Text(if (ownerOnly) "Remove owner" else "Remove campsite") },
                 text = {
                     Text(
-                        if (ownerOnly) "Remove the owner's profile (${campsite.ownerId})? Their campsites stay. This cannot be undone."
+                        if (ownerOnly) "Remove the owner's profile (${campsite.ownerId})? This bans them and removes all their campsites. Current reservations will be rejected. This cannot be undone."
                         else "Remove \"${campsite.name}\"? The owner and reviews stay. This cannot be undone."
                     )
                 },
