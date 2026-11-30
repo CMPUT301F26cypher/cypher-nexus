@@ -122,6 +122,8 @@ fun ReservationCard(
     showEntrantName: Boolean,
     buttons: @Composable () -> Unit = {}
 ) {
+    val bookedNights = ReservationLists.nights(info.reservation)
+
     Card(
         shape = RoundedCornerShape(6.dp),
         colors = CardDefaults.cardColors(
@@ -136,7 +138,23 @@ fun ReservationCard(
                 Text(text = info.entrantName, fontSize = 13.sp)
             }
             Text(text = info.location.ifBlank { "No location given" }, fontSize = 13.sp)
-            Text(text = ReservationLists.bookedDates(info.reservation), fontSize = 13.sp)
+            Text(text = if (bookedNights.isEmpty()) {
+                    "Booked dates unavailable"
+                } else {
+                    "Booked nights: " + bookedNights.joinToString(", ") { date ->
+                        CalendarDates.shortText(date)
+                    }
+                },
+                fontSize = 13.sp
+            )
+
+            if (bookedNights.isNotEmpty()) {
+                Text(
+                    text = "Check-out: " +
+                            CalendarDates.shortText(info.reservation.endDate),
+                    fontSize = 13.sp
+                )
+            }
             Text(text = "Status ${info.reservation.status.name}",
                 fontSize = 13.sp
             )
